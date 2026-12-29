@@ -1,4 +1,8 @@
 //! Registration of Rust classes and functions in the `_loop` extension module.
+//!
+//! Registration runs once, at import, so these functions ask for size rather
+//! than speed (`#[optimize(size)]`, stable since Rust 1.101). Kani builds use
+//! an older compiler and skip the attribute.
 
 use pyo3::prelude::*;
 
@@ -19,6 +23,7 @@ use crate::{
 };
 
 #[cfg_attr(feature = "profile", hotpath::measure)]
+#[cfg_attr(not(kani), optimize(size))]
 pub(crate) fn add_module_contents(m: &Bound<'_, PyModule>) -> PyResult<()> {
     add_module_classes(m)?;
     add_event_loop_functions(m)?;
@@ -29,6 +34,7 @@ pub(crate) fn add_module_contents(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg_attr(feature = "profile", hotpath::measure)]
+#[cfg_attr(not(kani), optimize(size))]
 fn add_module_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLoop>()?;
     crate::bindings::install_fast_callbacks(m.py())?;
@@ -44,6 +50,7 @@ fn add_module_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg_attr(feature = "profile", hotpath::measure)]
+#[cfg_attr(not(kani), optimize(size))]
 fn add_event_loop_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(new_event_loop, m)?)?;
     m.add_function(wrap_pyfunction!(asyncgen_firstiter_hook, m)?)?;
@@ -54,6 +61,7 @@ fn add_event_loop_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg_attr(feature = "profile", hotpath::measure)]
+#[cfg_attr(not(kani), optimize(size))]
 fn add_stream_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(open_connection, m)?)?;
     m.add_function(wrap_pyfunction!(start_server, m)?)?;
@@ -61,6 +69,7 @@ fn add_stream_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg_attr(feature = "profile", hotpath::measure)]
+#[cfg_attr(not(kani), optimize(size))]
 fn add_diagnostic_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(build_info, m)?)?;
     m.add_function(wrap_pyfunction!(transport_stats, m)?)?;
@@ -74,6 +83,7 @@ fn add_diagnostic_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg_attr(feature = "profile", hotpath::measure)]
+#[cfg_attr(not(kani), optimize(size))]
 fn add_module_compat_aliases(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("_future_done_stop", m.getattr("future_done_stop")?)?;
     m.add(

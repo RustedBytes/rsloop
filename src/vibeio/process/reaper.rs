@@ -289,7 +289,7 @@ mod ownership_tests {
         let (child, stdin) = held_child();
         let pid = child.id();
         let reaper = ZombieReaper::new();
-        let mut wait = Box::pin(reaper.wait(child));
+        let mut wait = std::pin::pin!(reaper.wait(child));
         assert!(
             wait.as_mut()
                 .poll(&mut Context::from_waker(Waker::noop()))
