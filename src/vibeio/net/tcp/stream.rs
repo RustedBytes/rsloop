@@ -47,7 +47,6 @@ use crate::vibeio::{
     op::{ConnectOp, ReadOp, ReadinessOp, ReadvOp, RecvOp, WriteOp, WritevOp, socket_addr_to_raw},
 };
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(unix)]
 fn new_socket(
     address: SocketAddr,
@@ -61,7 +60,6 @@ fn new_socket(
     Ok((socket.into(), raw_addr, raw_addr_len))
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(windows)]
 fn new_socket(
     address: SocketAddr,
@@ -130,10 +128,6 @@ impl TcpStream {
     /// - Connection refused
     /// - Network unreachable
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "TcpStream", future = true)
-    )]
     #[inline]
     pub async fn connect(address: impl ToSocketAddrs) -> Result<Self, io::Error> {
         let addresses = address.to_socket_addrs()?;
@@ -148,10 +142,6 @@ impl TcpStream {
             .unwrap_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no addresses")))
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "TcpStream", future = true)
-    )]
     #[inline]
     async fn connect_one(address: SocketAddr) -> Result<Self, io::Error> {
         let (inner, raw_addr, raw_addr_len) = new_socket(address)?;
@@ -170,7 +160,6 @@ impl TcpStream {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn local_addr(&self) -> Result<SocketAddr, io::Error> {
         self.inner.local_addr()
@@ -182,7 +171,6 @@ impl TcpStream {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn peer_addr(&self) -> Result<SocketAddr, io::Error> {
         self.inner.peer_addr()
@@ -194,7 +182,6 @@ impl TcpStream {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn nodelay(&self) -> Result<bool, io::Error> {
         self.inner.nodelay()
@@ -209,14 +196,12 @@ impl TcpStream {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn set_nodelay(&self, nodelay: bool) -> Result<(), io::Error> {
         self.inner.set_nodelay(nodelay)
     }
 
     /// Shuts down the connection.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn shutdown(&self, how: Shutdown) -> Result<(), io::Error> {
         match self.inner.shutdown(how) {
@@ -232,10 +217,6 @@ impl TcpStream {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "TcpStream", future = true)
-    )]
     #[inline]
     pub async fn peek<B: IoBufMut>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         let handle = &self.handle;
@@ -250,7 +231,6 @@ impl TcpStream {
     ///
     /// This function will return an error if registration with the async driver
     /// fails.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn from_std(inner: std::net::TcpStream) -> Result<Self, io::Error> {
         Self::from_std_with_mode(inner, RegistrationMode::Completion)
@@ -258,7 +238,6 @@ impl TcpStream {
 
     /// Creates a new `TcpStream` from a standard library `TcpStream` with a
     /// specific registration mode.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub(crate) fn from_std_with_mode(
         inner: std::net::TcpStream,
@@ -269,7 +248,6 @@ impl TcpStream {
 
     /// Creates a stream registration that shares ownership of a standard TCP
     /// stream with another I/O path.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn from_shared(
         inner: Arc<std::net::TcpStream>,
@@ -278,7 +256,6 @@ impl TcpStream {
         Self::from_shared_with_mode(inner, mode)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     fn from_shared_with_mode(
         inner: Arc<std::net::TcpStream>,
@@ -303,7 +280,6 @@ impl TcpStream {
     /// Converts this stream into a poll-only variant.
     ///
     /// The returned `PollTcpStream` will always use readiness-based I/O.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpStream"))]
     #[inline]
     pub fn into_poll(self) -> Result<PollTcpStream, io::Error> {
         let mut stream = self;
@@ -323,10 +299,6 @@ impl TcpStream {
 
 impl PollTcpStream {
     /// Connects to the specified address using poll-based I/O.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollTcpStream", future = true)
-    )]
     #[inline]
     pub async fn connect(address: impl ToSocketAddrs) -> Result<Self, io::Error> {
         let addresses = address.to_socket_addrs()?;
@@ -341,10 +313,6 @@ impl PollTcpStream {
             .unwrap_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no addresses")))
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollTcpStream", future = true)
-    )]
     #[inline]
     async fn connect_one(address: SocketAddr) -> Result<Self, io::Error> {
         let (inner, raw_addr, raw_addr_len) = new_socket(address)?;
@@ -358,7 +326,6 @@ impl PollTcpStream {
     }
 
     /// Creates a new `PollTcpStream` from a standard library `TcpStream`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn from_std(inner: std::net::TcpStream) -> Result<Self, io::Error> {
         Ok(Self {
@@ -371,7 +338,6 @@ impl PollTcpStream {
     }
 
     /// Creates a poll stream that shares ownership of a standard TCP stream.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn from_shared(inner: Arc<std::net::TcpStream>) -> Result<Self, io::Error> {
         Ok(Self {
@@ -383,7 +349,6 @@ impl PollTcpStream {
         })
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     /// Register an endpoint whose nonblocking mode the transport established.
     #[allow(dead_code, reason = "Used by the Python transport embedding")]
     pub(crate) fn from_shared_nonblocking(
@@ -408,14 +373,12 @@ impl PollTcpStream {
     }
 
     /// Converts this poll stream into an adaptive `TcpStream`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn into_adaptive(self) -> TcpStream {
         self.stream
     }
 
     /// Converts this poll stream into a completion-based `TcpStream`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn into_completion(self) -> Result<TcpStream, io::Error> {
         let mut stream = self.stream;
@@ -427,35 +390,30 @@ impl PollTcpStream {
     }
 
     /// Returns the local address of this connection.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn local_addr(&self) -> Result<SocketAddr, io::Error> {
         self.stream.local_addr()
     }
 
     /// Returns the remote address of this connection.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn peer_addr(&self) -> Result<SocketAddr, io::Error> {
         self.stream.peer_addr()
     }
 
     /// Returns the current state of the TCP_NODELAY option for this socket.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn nodelay(&self) -> Result<bool, io::Error> {
         self.stream.nodelay()
     }
 
     /// Sets the value of the TCP_NODELAY option for this socket.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn set_nodelay(&self, nodelay: bool) -> Result<(), io::Error> {
         self.stream.set_nodelay(nodelay)
     }
 
     /// Shuts down the connection.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn shutdown(&self, how: Shutdown) -> Result<(), io::Error> {
         self.stream.shutdown(how)
@@ -464,10 +422,6 @@ impl PollTcpStream {
     /// Peeks at data from the socket without removing it from the buffer.
     ///
     /// This method uses readiness-based I/O and is compatible with `tokio::io`.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollTcpStream", future = true)
-    )]
     #[inline]
     pub async fn peek(&self, buf: &mut [u8]) -> Result<usize, io::Error> {
         let handle = &self.stream.handle;
@@ -484,7 +438,6 @@ impl PollTcpStream {
 
     /// Tries to perform an I/O operation on the socket, returning an error if
     /// it is not ready.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn try_io_readable<Io, IoR>(&self, io: Io) -> io::Result<IoR>
     where
@@ -495,7 +448,6 @@ impl PollTcpStream {
 
     /// Tries to perform an I/O operation on the socket, returning an error if
     /// it is not ready.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollTcpStream"))]
     #[inline]
     pub fn try_io_writable<Io, IoR>(&self, io: Io) -> io::Result<IoR>
     where
@@ -507,10 +459,6 @@ impl PollTcpStream {
 
 #[cfg(unix)]
 impl AsRawFd for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsRawFd>")
-    )]
     #[inline]
     fn as_raw_fd(&self) -> RawFd {
         self.inner.as_raw_fd()
@@ -519,10 +467,6 @@ impl AsRawFd for TcpStream {
 
 #[cfg(unix)]
 impl AsRawFd for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as AsRawFd>")
-    )]
     #[inline]
     fn as_raw_fd(&self) -> RawFd {
         self.stream.inner.as_raw_fd()
@@ -531,10 +475,6 @@ impl AsRawFd for PollTcpStream {
 
 #[cfg(unix)]
 impl IntoRawFd for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as IntoRawFd>")
-    )]
     #[inline]
     fn into_raw_fd(self) -> RawFd {
         let Self { handle, inner } = self;
@@ -551,10 +491,6 @@ impl IntoRawFd for TcpStream {
 
 #[cfg(unix)]
 impl IntoRawFd for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as IntoRawFd>")
-    )]
     #[inline]
     fn into_raw_fd(self) -> RawFd {
         self.stream.into_raw_fd()
@@ -563,10 +499,6 @@ impl IntoRawFd for PollTcpStream {
 
 #[cfg(windows)]
 impl AsRawSocket for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsRawSocket>")
-    )]
     #[inline]
     fn as_raw_socket(&self) -> RawSocket {
         self.inner.as_raw_socket()
@@ -575,10 +507,6 @@ impl AsRawSocket for TcpStream {
 
 #[cfg(windows)]
 impl IntoRawSocket for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as IntoRawSocket>")
-    )]
     #[inline]
     fn into_raw_socket(self) -> RawSocket {
         let Self { handle, inner } = self;
@@ -595,10 +523,6 @@ impl IntoRawSocket for TcpStream {
 
 #[cfg(windows)]
 impl AsRawSocket for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as AsRawSocket>")
-    )]
     #[inline]
     fn as_raw_socket(&self) -> RawSocket {
         self.stream.as_raw_socket()
@@ -607,10 +531,6 @@ impl AsRawSocket for PollTcpStream {
 
 #[cfg(windows)]
 impl IntoRawSocket for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as IntoRawSocket>")
-    )]
     #[inline]
     fn into_raw_socket(self) -> RawSocket {
         self.stream.into_raw_socket()
@@ -618,10 +538,6 @@ impl IntoRawSocket for PollTcpStream {
 }
 
 impl<'a> AsInnerRawHandle<'a> for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsInnerRawHandle < 'a >>")
-    )]
     #[inline]
     fn as_inner_raw_handle(&'a self) -> &'a InnerRawHandle {
         &self.handle
@@ -629,10 +545,6 @@ impl<'a> AsInnerRawHandle<'a> for TcpStream {
 }
 
 impl<'a> AsInnerRawHandle<'a> for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as AsInnerRawHandle < 'a >>")
-    )]
     #[inline]
     fn as_inner_raw_handle(&'a self) -> &'a InnerRawHandle {
         self.stream.as_inner_raw_handle()
@@ -640,10 +552,6 @@ impl<'a> AsInnerRawHandle<'a> for PollTcpStream {
 }
 
 impl AsyncRead for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsyncRead>", future = true)
-    )]
     #[inline]
     async fn read<B: IoBufMut>(&mut self, buf: B) -> (Result<usize, io::Error>, B) {
         let handle = &self.handle;
@@ -652,10 +560,6 @@ impl AsyncRead for TcpStream {
         (result, op.take_bufs())
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsyncRead>", future = true)
-    )]
     #[inline]
     async fn read_vectored<B: IoVectoredBufMut>(
         &mut self,
@@ -672,10 +576,6 @@ impl AsyncRead for TcpStream {
 }
 
 impl TokioAsyncRead for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as TokioAsyncRead>")
-    )]
     #[inline]
     fn poll_read(
         self: Pin<&mut Self>,
@@ -727,10 +627,6 @@ impl TokioAsyncRead for PollTcpStream {
 }
 
 impl AsyncWrite for TcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsyncWrite>", future = true)
-    )]
     #[inline]
     async fn write<B: IoBuf>(&mut self, buf: B) -> (Result<usize, io::Error>, B) {
         let handle = &self.handle;
@@ -739,19 +635,11 @@ impl AsyncWrite for TcpStream {
         (result, op.take_bufs())
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsyncWrite>", future = true)
-    )]
     #[inline]
     async fn flush(&mut self) -> Result<(), io::Error> {
         Ok(())
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpStream as AsyncWrite>", future = true)
-    )]
     #[inline]
     async fn write_vectored<B: IoVectoredBuf>(&mut self, bufs: B) -> (Result<usize, io::Error>, B) {
         if bufs.is_empty() {
@@ -765,10 +653,6 @@ impl AsyncWrite for TcpStream {
 }
 
 impl TokioAsyncWrite for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as TokioAsyncWrite>")
-    )]
     #[inline]
     fn poll_write(
         self: Pin<&mut Self>,
@@ -785,10 +669,6 @@ impl TokioAsyncWrite for PollTcpStream {
         this.stream.handle.poll_op_poll(cx, &mut op)
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as TokioAsyncWrite>")
-    )]
     #[inline]
     fn poll_write_vectored(
         self: Pin<&mut Self>,
@@ -806,28 +686,16 @@ impl TokioAsyncWrite for PollTcpStream {
         })
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as TokioAsyncWrite>")
-    )]
     #[inline]
     fn is_write_vectored(&self) -> bool {
         true
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as TokioAsyncWrite>")
-    )]
     #[inline]
     fn poll_flush(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Result<(), io::Error>> {
         Poll::Ready(Ok(()))
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as TokioAsyncWrite>")
-    )]
     #[inline]
     fn poll_shutdown(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Result<(), io::Error>> {
         Poll::Ready(self.get_mut().shutdown(Shutdown::Write))
@@ -835,10 +703,6 @@ impl TokioAsyncWrite for PollTcpStream {
 }
 
 impl AsyncReadPoll for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as AsyncReadPoll>")
-    )]
     #[inline]
     fn poll_readable(&self, cx: &mut std::task::Context) -> std::task::Poll<io::Result<()>> {
         if *self.read_ready.borrow() {
@@ -854,10 +718,6 @@ impl AsyncReadPoll for PollTcpStream {
 }
 
 impl AsyncWritePoll for PollTcpStream {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollTcpStream as AsyncWritePoll>")
-    )]
     #[inline]
     fn poll_writable(&self, cx: &mut std::task::Context) -> std::task::Poll<io::Result<()>> {
         if *self.write_ready.borrow() {

@@ -41,7 +41,6 @@ use crate::vibeio::{
     op::{ReadinessOp, RecvOp, RecvfromOp, SendOp, SendtoOp},
 };
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(unix)]
 #[inline]
 async fn connect_one(handle: &InnerRawHandle, address: SocketAddr) -> Result<(), io::Error> {
@@ -87,7 +86,6 @@ impl UdpSocket {
     /// - The address is already in use
     /// - The process lacks permissions to bind to the address
     /// - The runtime is not active
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn bind(address: impl ToSocketAddrs) -> Result<Self, io::Error> {
         let inner = StdUdpSocket::bind(address)?;
@@ -100,7 +98,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if registration with the async driver
     /// fails.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn from_std(inner: StdUdpSocket) -> Result<Self, io::Error> {
         Self::from_std_with_mode(inner, RegistrationMode::Completion)
@@ -108,7 +105,6 @@ impl UdpSocket {
 
     /// Creates a new `UdpSocket` from a standard library `UdpSocket` with a
     /// specific registration mode.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub(crate) fn from_std_with_mode(
         inner: StdUdpSocket,
@@ -134,7 +130,6 @@ impl UdpSocket {
     /// Converts this socket into a poll-only variant.
     ///
     /// The returned `PollUdpSocket` will always use readiness-based I/O.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn into_poll(self) -> Result<PollUdpSocket, io::Error> {
         let mut socket = self;
@@ -150,7 +145,6 @@ impl UdpSocket {
     }
 
     /// Converts this `UdpSocket` into the standard library `UdpSocket`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn into_std(self) -> StdUdpSocket {
         let Self { handle, inner } = self;
@@ -164,7 +158,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket is not
     /// bound.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn local_addr(&self) -> Result<SocketAddr, io::Error> {
         self.inner.local_addr()
@@ -176,7 +169,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn peer_addr(&self) -> Result<SocketAddr, io::Error> {
         self.inner.peer_addr()
@@ -192,10 +184,6 @@ impl UdpSocket {
     /// - DNS resolution fails
     /// - Connection fails
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn connect(&mut self, address: impl ToSocketAddrs) -> Result<(), io::Error> {
         let addresses = address.to_socket_addrs()?;
@@ -227,10 +215,6 @@ impl UdpSocket {
     /// This function will return an error in the following situations:
     /// - The socket is not bound
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn recv<B: IoBufMut>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         let handle = &self.handle;
@@ -248,10 +232,6 @@ impl UdpSocket {
     /// This function will return an error in the following situations:
     /// - The socket is not bound
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn recv_from<B: IoBufMut>(
         &self,
@@ -272,10 +252,6 @@ impl UdpSocket {
     /// This function will return an error in the following situations:
     /// - The socket is not connected
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn send<B: IoBuf>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         let handle = &self.handle;
@@ -294,10 +270,6 @@ impl UdpSocket {
     /// - DNS resolution fails
     /// - The send operation fails
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn send_to<B: IoBuf>(
         &self,
@@ -338,10 +310,6 @@ impl UdpSocket {
     /// This function will return an error in the following situations:
     /// - The socket is not bound
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn peek<B: IoBufMut>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         let handle = &self.handle;
@@ -360,10 +328,6 @@ impl UdpSocket {
     /// This function will return an error in the following situations:
     /// - The socket is not bound
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UdpSocket", future = true)
-    )]
     #[inline]
     pub async fn peek_from<B: IoBufMut>(
         &self,
@@ -382,7 +346,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// cloned.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn try_clone(&self) -> Result<Self, io::Error> {
         Self::from_std(self.inner.try_clone()?)
@@ -396,7 +359,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_broadcast(&self, broadcast: bool) -> Result<(), io::Error> {
         self.inner.set_broadcast(broadcast)
@@ -408,7 +370,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn broadcast(&self) -> Result<bool, io::Error> {
         self.inner.broadcast()
@@ -423,7 +384,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_ttl(&self, ttl: u32) -> Result<(), io::Error> {
         self.inner.set_ttl(ttl)
@@ -435,7 +395,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn ttl(&self) -> Result<u32, io::Error> {
         self.inner.ttl()
@@ -449,7 +408,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_multicast_loop_v4(&self, multicast_loop_v4: bool) -> Result<(), io::Error> {
         self.inner.set_multicast_loop_v4(multicast_loop_v4)
@@ -461,7 +419,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn multicast_loop_v4(&self) -> Result<bool, io::Error> {
         self.inner.multicast_loop_v4()
@@ -475,7 +432,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_multicast_ttl_v4(&self, multicast_ttl_v4: u32) -> Result<(), io::Error> {
         self.inner.set_multicast_ttl_v4(multicast_ttl_v4)
@@ -487,7 +443,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn multicast_ttl_v4(&self) -> Result<u32, io::Error> {
         self.inner.multicast_ttl_v4()
@@ -501,7 +456,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_multicast_loop_v6(&self, multicast_loop_v6: bool) -> Result<(), io::Error> {
         self.inner.set_multicast_loop_v6(multicast_loop_v6)
@@ -513,7 +467,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn multicast_loop_v6(&self) -> Result<bool, io::Error> {
         self.inner.multicast_loop_v6()
@@ -525,7 +478,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn join_multicast_v4(
         &self,
@@ -541,7 +493,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn join_multicast_v6(&self, multiaddr: &Ipv6Addr, interface: u32) -> Result<(), io::Error> {
         self.inner.join_multicast_v6(multiaddr, interface)
@@ -553,7 +504,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn leave_multicast_v4(
         &self,
@@ -569,7 +519,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn leave_multicast_v6(
         &self,
@@ -585,7 +534,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn take_error(&self) -> Result<Option<io::Error>, io::Error> {
         self.inner.take_error()
@@ -597,7 +545,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_read_timeout(&self, dur: Option<Duration>) -> Result<(), io::Error> {
         self.inner.set_read_timeout(dur)
@@ -609,7 +556,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn set_write_timeout(&self, dur: Option<Duration>) -> Result<(), io::Error> {
         self.inner.set_write_timeout(dur)
@@ -621,7 +567,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn read_timeout(&self) -> Result<Option<Duration>, io::Error> {
         self.inner.read_timeout()
@@ -633,7 +578,6 @@ impl UdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UdpSocket"))]
     #[inline]
     pub fn write_timeout(&self) -> Result<Option<Duration>, io::Error> {
         self.inner.write_timeout()
@@ -642,10 +586,6 @@ impl UdpSocket {
 
 #[cfg(unix)]
 impl AsRawFd for UdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UdpSocket as AsRawFd>")
-    )]
     #[inline]
     fn as_raw_fd(&self) -> RawFd {
         self.inner.as_raw_fd()
@@ -654,10 +594,6 @@ impl AsRawFd for UdpSocket {
 
 #[cfg(unix)]
 impl IntoRawFd for UdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UdpSocket as IntoRawFd>")
-    )]
     #[inline]
     fn into_raw_fd(self) -> RawFd {
         self.into_std().into_raw_fd()
@@ -666,10 +602,6 @@ impl IntoRawFd for UdpSocket {
 
 #[cfg(windows)]
 impl AsRawSocket for UdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UdpSocket as AsRawSocket>")
-    )]
     #[inline]
     fn as_raw_socket(&self) -> RawSocket {
         self.inner.as_raw_socket()
@@ -678,10 +610,6 @@ impl AsRawSocket for UdpSocket {
 
 #[cfg(windows)]
 impl IntoRawSocket for UdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UdpSocket as IntoRawSocket>")
-    )]
     #[inline]
     fn into_raw_socket(self) -> RawSocket {
         self.into_std().into_raw_socket()
@@ -689,10 +617,6 @@ impl IntoRawSocket for UdpSocket {
 }
 
 impl<'a> AsInnerRawHandle<'a> for UdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UdpSocket as AsInnerRawHandle < 'a >>")
-    )]
     #[inline]
     fn as_inner_raw_handle(&'a self) -> &'a InnerRawHandle {
         &self.handle
@@ -728,7 +652,6 @@ impl PollUdpSocket {
     /// - The address is already in use
     /// - The process lacks permissions to bind to the address
     /// - The runtime is not active
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn bind(address: impl ToSocketAddrs) -> Result<Self, io::Error> {
         let inner = StdUdpSocket::bind(address)?;
@@ -741,7 +664,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if registration with the async driver
     /// fails.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn from_std(inner: StdUdpSocket) -> Result<Self, io::Error> {
         Ok(Self {
@@ -752,7 +674,6 @@ impl PollUdpSocket {
     }
 
     /// Converts this poll socket into an adaptive `UdpSocket`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn into_adaptive(self) -> UdpSocket {
         self.socket
@@ -764,7 +685,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the runtime does not support
     /// completion-based I/O.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn into_completion(self) -> Result<UdpSocket, io::Error> {
         let mut socket = self.socket;
@@ -783,10 +703,6 @@ impl PollUdpSocket {
     /// - DNS resolution fails
     /// - Connection fails
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn connect(&mut self, address: impl ToSocketAddrs) -> Result<(), io::Error> {
         self.socket.connect(address).await
@@ -798,7 +714,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket is not
     /// bound.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn local_addr(&self) -> Result<SocketAddr, io::Error> {
         self.socket.local_addr()
@@ -810,7 +725,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket is not
     /// connected.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn peer_addr(&self) -> Result<SocketAddr, io::Error> {
         self.socket.peer_addr()
@@ -819,10 +733,6 @@ impl PollUdpSocket {
     /// Receives a single datagram message.
     ///
     /// This is the poll-based version of [`UdpSocket::recv`].
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn recv<B: IoBufMut>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         self.socket.recv(buf).await
@@ -831,10 +741,6 @@ impl PollUdpSocket {
     /// Receives a single datagram message, returning the sender's address.
     ///
     /// This is the poll-based version of [`UdpSocket::recv_from`].
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn recv_from<B: IoBufMut>(
         &self,
@@ -846,10 +752,6 @@ impl PollUdpSocket {
     /// Sends data on a connected socket.
     ///
     /// This is the poll-based version of [`UdpSocket::send`].
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn send<B: IoBuf>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         self.socket.send(buf).await
@@ -858,10 +760,6 @@ impl PollUdpSocket {
     /// Sends data to the specified address.
     ///
     /// This is the poll-based version of [`UdpSocket::send_to`].
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn send_to<B: IoBuf>(
         &self,
@@ -874,10 +772,6 @@ impl PollUdpSocket {
     /// Receives data without removing it from the socket's receive queue.
     ///
     /// This is the poll-based version of [`UdpSocket::peek`].
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn peek<B: IoBufMut>(&self, buf: B) -> (Result<usize, io::Error>, B) {
         self.socket.peek(buf).await
@@ -887,10 +781,6 @@ impl PollUdpSocket {
     /// returning the sender's address.
     ///
     /// This is the poll-based version of [`UdpSocket::peek_from`].
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "PollUdpSocket", future = true)
-    )]
     #[inline]
     pub async fn peek_from<B: IoBufMut>(
         &self,
@@ -906,7 +796,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// cloned.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn try_clone(&self) -> Result<Self, io::Error> {
         Ok(Self {
@@ -924,7 +813,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_broadcast(&self, broadcast: bool) -> Result<(), io::Error> {
         self.socket.set_broadcast(broadcast)
@@ -936,7 +824,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn broadcast(&self) -> Result<bool, io::Error> {
         self.socket.broadcast()
@@ -951,7 +838,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_ttl(&self, ttl: u32) -> Result<(), io::Error> {
         self.socket.set_ttl(ttl)
@@ -963,7 +849,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn ttl(&self) -> Result<u32, io::Error> {
         self.socket.ttl()
@@ -977,7 +862,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_multicast_loop_v4(&self, multicast_loop_v4: bool) -> Result<(), io::Error> {
         self.socket.set_multicast_loop_v4(multicast_loop_v4)
@@ -989,7 +873,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn multicast_loop_v4(&self) -> Result<bool, io::Error> {
         self.socket.multicast_loop_v4()
@@ -1003,7 +886,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_multicast_ttl_v4(&self, multicast_ttl_v4: u32) -> Result<(), io::Error> {
         self.socket.set_multicast_ttl_v4(multicast_ttl_v4)
@@ -1015,7 +897,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn multicast_ttl_v4(&self) -> Result<u32, io::Error> {
         self.socket.multicast_ttl_v4()
@@ -1029,7 +910,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_multicast_loop_v6(&self, multicast_loop_v6: bool) -> Result<(), io::Error> {
         self.socket.set_multicast_loop_v6(multicast_loop_v6)
@@ -1041,7 +921,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn multicast_loop_v6(&self) -> Result<bool, io::Error> {
         self.socket.multicast_loop_v6()
@@ -1053,7 +932,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn join_multicast_v4(
         &self,
@@ -1069,7 +947,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn join_multicast_v6(&self, multiaddr: &Ipv6Addr, interface: u32) -> Result<(), io::Error> {
         self.socket.join_multicast_v6(multiaddr, interface)
@@ -1081,7 +958,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn leave_multicast_v4(
         &self,
@@ -1097,7 +973,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn leave_multicast_v6(
         &self,
@@ -1113,7 +988,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn take_error(&self) -> Result<Option<io::Error>, io::Error> {
         self.socket.take_error()
@@ -1125,7 +999,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_read_timeout(&self, dur: Option<Duration>) -> Result<(), io::Error> {
         self.socket.set_read_timeout(dur)
@@ -1137,7 +1010,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// modified.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn set_write_timeout(&self, dur: Option<Duration>) -> Result<(), io::Error> {
         self.socket.set_write_timeout(dur)
@@ -1149,7 +1021,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn read_timeout(&self) -> Result<Option<Duration>, io::Error> {
         self.socket.read_timeout()
@@ -1161,7 +1032,6 @@ impl PollUdpSocket {
     ///
     /// This function will return an error if the underlying socket cannot be
     /// queried.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn write_timeout(&self) -> Result<Option<Duration>, io::Error> {
         self.socket.write_timeout()
@@ -1170,7 +1040,6 @@ impl PollUdpSocket {
     /// Polls to receive a single datagram message from the socket.
     ///
     /// This is the poll-based counterpart to [`UdpSocket::recv`].
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn poll_recv(
         self: Pin<&mut Self>,
@@ -1191,7 +1060,6 @@ impl PollUdpSocket {
     /// address.
     ///
     /// This is the poll-based counterpart to [`UdpSocket::recv_from`].
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn poll_recv_from(
         self: Pin<&mut Self>,
@@ -1210,7 +1078,6 @@ impl PollUdpSocket {
     /// Polls to send data on a connected socket.
     ///
     /// This is the poll-based counterpart to [`UdpSocket::send`].
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn poll_send(
         self: Pin<&mut Self>,
@@ -1230,7 +1097,6 @@ impl PollUdpSocket {
     /// Polls to send data to the specified address.
     ///
     /// This is the poll-based counterpart to [`UdpSocket::send_to`].
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn poll_send_to(
         self: Pin<&mut Self>,
@@ -1252,7 +1118,6 @@ impl PollUdpSocket {
     /// Polls to peek at data from the socket without removing it.
     ///
     /// This is the poll-based counterpart to [`UdpSocket::peek`].
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn poll_peek(
         self: Pin<&mut Self>,
@@ -1272,7 +1137,6 @@ impl PollUdpSocket {
     /// returning the sender's address.
     ///
     /// This is the poll-based counterpart to [`UdpSocket::peek_from`].
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn poll_peek_from(
         self: Pin<&mut Self>,
@@ -1291,7 +1155,6 @@ impl PollUdpSocket {
 
     /// Tries to perform an I/O operation on the socket, returning an error if
     /// it is not ready.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn try_io_readable<Io, IoR>(&self, io: Io) -> io::Result<IoR>
     where
@@ -1302,7 +1165,6 @@ impl PollUdpSocket {
 
     /// Tries to perform an I/O operation on the socket, returning an error if
     /// it is not ready.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PollUdpSocket"))]
     #[inline]
     pub fn try_io_writable<Io, IoR>(&self, io: Io) -> io::Result<IoR>
     where
@@ -1313,10 +1175,6 @@ impl PollUdpSocket {
 }
 
 impl AsyncReadPoll for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as AsyncReadPoll>")
-    )]
     #[inline]
     fn poll_readable(&self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
         if *self.read_ready.borrow() {
@@ -1332,10 +1190,6 @@ impl AsyncReadPoll for PollUdpSocket {
 }
 
 impl AsyncWritePoll for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as AsyncWritePoll>")
-    )]
     #[inline]
     fn poll_writable(&self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
         if *self.write_ready.borrow() {
@@ -1351,10 +1205,6 @@ impl AsyncWritePoll for PollUdpSocket {
 }
 
 impl<'a> AsInnerRawHandle<'a> for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as AsInnerRawHandle < 'a >>")
-    )]
     #[inline]
     fn as_inner_raw_handle(&'a self) -> &'a InnerRawHandle {
         self.socket.as_inner_raw_handle()
@@ -1363,10 +1213,6 @@ impl<'a> AsInnerRawHandle<'a> for PollUdpSocket {
 
 #[cfg(unix)]
 impl AsRawFd for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as AsRawFd>")
-    )]
     #[inline]
     fn as_raw_fd(&self) -> RawFd {
         self.socket.inner.as_raw_fd()
@@ -1375,10 +1221,6 @@ impl AsRawFd for PollUdpSocket {
 
 #[cfg(unix)]
 impl IntoRawFd for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as IntoRawFd>")
-    )]
     #[inline]
     fn into_raw_fd(self) -> RawFd {
         self.socket.into_std().into_raw_fd()
@@ -1387,10 +1229,6 @@ impl IntoRawFd for PollUdpSocket {
 
 #[cfg(windows)]
 impl AsRawSocket for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as AsRawSocket>")
-    )]
     #[inline]
     fn as_raw_socket(&self) -> RawSocket {
         self.socket.inner.as_raw_socket()
@@ -1399,10 +1237,6 @@ impl AsRawSocket for PollUdpSocket {
 
 #[cfg(windows)]
 impl IntoRawSocket for PollUdpSocket {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PollUdpSocket as IntoRawSocket>")
-    )]
     #[inline]
     fn into_raw_socket(self) -> RawSocket {
         self.socket.into_std().into_raw_socket()

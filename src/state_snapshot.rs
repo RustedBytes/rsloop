@@ -24,7 +24,6 @@ pub struct SnapshotGuard<'a, T: SnapshotFlags> {
 }
 
 impl<T: SnapshotFlags> SnapshotMutex<T> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "SnapshotMutex"))]
     pub fn new(value: T) -> Self {
         Self {
             flags: AtomicU8::new(value.snapshot_flags()),
@@ -32,13 +31,11 @@ impl<T: SnapshotFlags> SnapshotMutex<T> {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "SnapshotMutex"))]
     #[inline]
     pub fn flags(&self) -> u8 {
         self.flags.load(Ordering::Acquire)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "SnapshotMutex"))]
     pub fn lock(&self) -> LockResult<SnapshotGuard<'_, T>> {
         self.inner
             .lock()
@@ -46,7 +43,6 @@ impl<T: SnapshotFlags> SnapshotMutex<T> {
             .map_err(|error| PoisonError::new(self.wrap(error.into_inner())))
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "SnapshotMutex"))]
     fn wrap<'a>(&'a self, guard: MutexGuard<'a, T>) -> SnapshotGuard<'a, T> {
         SnapshotGuard {
             owner: self,
@@ -55,7 +51,6 @@ impl<T: SnapshotFlags> SnapshotMutex<T> {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "SnapshotMutex"))]
     pub fn wait_timeout<'a>(
         &'a self,
         cv: &Condvar,
@@ -79,7 +74,6 @@ impl<T: SnapshotFlags> SnapshotMutex<T> {
 }
 
 impl<T: SnapshotFlags> SnapshotGuard<'_, T> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "SnapshotGuard"))]
     fn publish(&mut self) {
         if self.dirty {
             let flags = self
@@ -97,29 +91,17 @@ impl<T: SnapshotFlags> SnapshotGuard<'_, T> {
 
 impl<T: SnapshotFlags> Deref for SnapshotGuard<'_, T> {
     type Target = T;
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<SnapshotGuard as Deref>")
-    )]
     fn deref(&self) -> &T {
         self.guard.as_ref().expect("live snapshot guard")
     }
 }
 impl<T: SnapshotFlags> DerefMut for SnapshotGuard<'_, T> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<SnapshotGuard as DerefMut>")
-    )]
     fn deref_mut(&mut self) -> &mut T {
         self.dirty = true;
         self.guard.as_mut().expect("live snapshot guard")
     }
 }
 impl<T: SnapshotFlags> Drop for SnapshotGuard<'_, T> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<SnapshotGuard as Drop>")
-    )]
     fn drop(&mut self) {
         self.publish();
     }

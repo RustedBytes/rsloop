@@ -72,10 +72,6 @@ pub trait AsyncRead {
     async fn read<B: IoBufMut>(&mut self, buf: B) -> (Result<usize, io::Error>, B);
 
     /// Read data into vectored buffers.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "AsyncRead", future = true)
-    )]
     #[inline]
     async fn read_vectored<V: IoVectoredBufMut>(
         &mut self,
@@ -102,10 +98,6 @@ pub trait AsyncWrite {
     async fn write<B: IoBuf>(&mut self, buf: B) -> (Result<usize, io::Error>, B);
 
     /// Write data from vectored buffers.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "AsyncWrite", future = true)
-    )]
     #[inline]
     async fn write_vectored<V: IoVectoredBuf>(&mut self, bufs: V) -> (Result<usize, io::Error>, V) {
         (
@@ -118,10 +110,6 @@ pub trait AsyncWrite {
     }
 
     /// Flush the writer.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "AsyncWrite", future = true)
-    )]
     #[inline]
     async fn flush(&mut self) -> Result<(), io::Error> {
         Ok(())
@@ -135,10 +123,6 @@ pub trait AsInnerRawHandle<'a> {
 }
 
 impl<'a> AsInnerRawHandle<'a> for InnerRawHandle {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<InnerRawHandle as AsInnerRawHandle < 'a >>")
-    )]
     #[inline]
     fn as_inner_raw_handle(&'a self) -> &'a InnerRawHandle {
         self
@@ -151,10 +135,6 @@ pub trait AsyncReadPoll {
     fn poll_readable(&self, cx: &mut std::task::Context) -> std::task::Poll<io::Result<()>>;
 
     /// Returns a future that resolves when the reader becomes readable.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "AsyncReadPoll", future = true)
-    )]
     #[inline]
     async fn readable(&self) -> Result<(), io::Error> {
         std::future::poll_fn(|cx| self.poll_readable(cx)).await
@@ -167,10 +147,6 @@ pub trait AsyncWritePoll {
     fn poll_writable(&self, cx: &mut std::task::Context) -> std::task::Poll<io::Result<()>>;
 
     /// Returns a future that resolves when the writer becomes writable.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "AsyncWritePoll", future = true)
-    )]
     #[inline]
     async fn writable(&self) -> Result<(), io::Error> {
         std::future::poll_fn(|cx| self.poll_writable(cx)).await

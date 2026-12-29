@@ -24,7 +24,6 @@ crossbeam-queue = "0.3"
 errno = { version = "0.3", optional = true }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 futures-util = "0.3"
-hotpath = { version = "0.32", optional = true }
 libc = "0.2"
 memchr = "2"
 mio = "1"
@@ -62,9 +61,6 @@ windows-sys = { version = "0.61", features = ["Wdk_Foundation", "Wdk_Storage_Fil
 default = []
 # Diagnostic control: retain PyO3's standard Handle destructor on GIL builds.
 standard-handle-dealloc = []
-profile = ["dep:hotpath", "hotpath/hotpath"]
-# Separate diagnostic build: Rust allocations, not CPython's allocator.
-hotpath-alloc-profile = ["profile", "hotpath/hotpath-alloc"]
 # Compatibility feature: scheduler batch reuse is enabled in every build.
 scheduler-batch-cache = []
 blocking-default = ["dep:rusty_pool"]

@@ -24,30 +24,18 @@ pub(crate) struct ReapChild(Option<std::process::Child>);
 impl std::ops::Deref for ReapChild {
     type Target = std::process::Child;
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<ReapChild as std :: ops :: Deref>")
-    )]
     fn deref(&self) -> &Self::Target {
         self.0.as_ref().expect("child already consumed")
     }
 }
 
 impl std::ops::DerefMut for ReapChild {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<ReapChild as std :: ops :: DerefMut>")
-    )]
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.0.as_mut().expect("child already consumed")
     }
 }
 
 impl Drop for ReapChild {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<ReapChild as Drop>")
-    )]
     fn drop(&mut self) {
         let Some(mut child) = self.0.take() else {
             return;
@@ -66,7 +54,6 @@ impl Drop for ReapChild {
 
 type PendingChild = std::sync::Arc<std::sync::Mutex<Option<std::process::Child>>>;
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn wait_pending_child(pending: &PendingChild) {
     // This mutex only transfers ownership; never retain its guard while
     // waiting.
@@ -76,7 +63,6 @@ fn wait_pending_child(pending: &PendingChild) {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn reap_with_worker(
     child: std::process::Child,
     start: impl FnOnce(PendingChild) -> io::Result<()>,
@@ -93,17 +79,12 @@ fn reap_with_worker(
 /// Zombie reaper process that waits on child processes asynchronously.
 impl ZombieReaper {
     /// Creates a new zombie reaper instance.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ZombieReaper"))]
     #[inline]
     pub(crate) fn new() -> Self {
         Self
     }
 
     /// Waits on a child process asynchronously.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "ZombieReaper", future = true)
-    )]
     #[inline]
     pub(crate) async fn wait(&self, child: std::process::Child) -> io::Result<ExitStatus> {
         let child = ReapChild(Some(child));
@@ -122,7 +103,6 @@ impl ZombieReaper {
     }
 
     /// Reaps a child process on drop, waiting asynchronously if possible.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ZombieReaper"))]
     #[inline]
     pub(crate) fn reap_on_drop(&self, mut child: std::process::Child) {
         if let Ok(Some(_)) = child.try_wait() {
@@ -138,7 +118,6 @@ impl ZombieReaper {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn wait_in_background((mut child, sender): ZombieReaperMessage) {
     // On spawn failure, dropping the closure still drops the reaping guard.
     let _ = std::thread::Builder::new()
@@ -341,7 +320,6 @@ mod ownership_tests {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub(crate) fn start_zombie_reaper() -> async_channel::Sender<ZombieReaperMessage> {
     let (tx, rx) = async_channel::unbounded();
@@ -361,10 +339,6 @@ struct WaitContext {
 
 #[cfg(windows)]
 impl Drop for WaitContext {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<WaitContext as Drop>")
-    )]
     fn drop(&mut self) {
         let handle = self.wait_handle.load(std::sync::atomic::Ordering::Acquire);
         if !handle.is_null() {
@@ -397,7 +371,6 @@ unsafe extern "system" fn wait_callback(ctx: *mut std::ffi::c_void, _timed_out: 
     // returned, even when this callback finishes before RegisterWait returns.
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(windows)]
 fn register_process_wait(message: ZombieReaperMessage) {
     use std::sync::{
@@ -448,7 +421,6 @@ fn register_process_wait(message: ZombieReaperMessage) {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[inline]
 #[cfg(windows)]
 async fn zombie_reaper_fn(rx: async_channel::Receiver<ZombieReaperMessage>) {
@@ -515,7 +487,6 @@ mod windows_wait_tests {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[inline]
 #[cfg(unix)]
 async fn zombie_reaper_fn(rx: async_channel::Receiver<ZombieReaperMessage>) {
@@ -537,7 +508,6 @@ async fn zombie_reaper_fn(rx: async_channel::Receiver<ZombieReaperMessage>) {
 // ---------------------------------------------------------------------------
 
 /// Probe whether `pidfd_open` is supported on this kernel.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(target_os = "linux")]
 #[inline]
 fn pidfd_available() -> bool {
@@ -569,7 +539,6 @@ fn pidfd_available() -> bool {
 }
 
 /// Convert a raw `waitpid` status into a `std::process::ExitStatus`.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(target_os = "linux")]
 #[inline]
 fn exit_status_from_raw(raw: i32) -> ExitStatus {
@@ -577,7 +546,6 @@ fn exit_status_from_raw(raw: i32) -> ExitStatus {
     ExitStatus::from_raw(raw)
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 #[inline]
 async fn zombie_reaper_fn_linux_pidfd(rx: async_channel::Receiver<ZombieReaperMessage>) {
@@ -650,7 +618,6 @@ async fn zombie_reaper_fn_linux_pidfd(rx: async_channel::Receiver<ZombieReaperMe
 // Generic Unix reaper implementations (non-Linux or kernel < 5.3)
 // ---------------------------------------------------------------------------
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[inline]
 #[cfg(all(unix, feature = "signal"))]
 async fn zombie_reaper_fn_unix(rx: async_channel::Receiver<ZombieReaperMessage>) {
@@ -715,14 +682,12 @@ async fn zombie_reaper_fn_unix(rx: async_channel::Receiver<ZombieReaperMessage>)
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[inline]
 #[cfg(all(unix, not(feature = "signal")))]
 async fn zombie_reaper_fn_unix(rx: async_channel::Receiver<ZombieReaperMessage>) {
     zombie_reaper_fn_threads(rx).await;
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(unix)]
 async fn zombie_reaper_fn_threads(rx: async_channel::Receiver<ZombieReaperMessage>) {
     // Process support does not require an optional runtime blocking pool.

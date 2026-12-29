@@ -4,7 +4,6 @@ use pyo3::{ffi, prelude::*, sync::PyOnceLock, types::PyTuple};
 
 static SET_RUNNING_LOOP_FN: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn set_running_loop_fn(py: Python<'_>) -> PyResult<&Py<PyAny>> {
     SET_RUNNING_LOOP_FN.get_or_try_init(py, || {
@@ -16,7 +15,6 @@ fn set_running_loop_fn(py: Python<'_>) -> PyResult<&Py<PyAny>> {
 }
 
 /// Captures the caller's context unless an explicit context was supplied.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn capture_context(py: Python<'_>, explicit: Option<Py<PyAny>>) -> PyResult<(Py<PyAny>, bool)> {
     let context = if let Some(context) = explicit {
         context
@@ -34,7 +32,6 @@ pub fn capture_context(py: Python<'_>, explicit: Option<Py<PyAny>>) -> PyResult<
 /// None is an internal marker: invocation must create a private empty Context,
 /// never copy the then-current context or share a mutable Context with peers.
 /// Explicit contexts retain their identity, including explicitly empty ones.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub(crate) fn capture_callback_context(
     py: Python<'_>,
@@ -49,7 +46,6 @@ pub(crate) fn capture_callback_context(
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub fn is_nested_context_error(py: Python<'_>, err: &PyErr) -> bool {
     err.is_instance_of::<pyo3::exceptions::PyRuntimeError>(py)
@@ -61,7 +57,6 @@ pub fn is_nested_context_error(py: Python<'_>, err: &PyErr) -> bool {
 }
 
 #[inline]
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn enter_context(py: Python<'_>, context: &Py<PyAny>) -> PyResult<()> {
     // SAFETY: `context` is a live Python context object and the GIL is held.
     // CPython returns `0` on success and sets an exception on failure.
@@ -74,7 +69,6 @@ pub fn enter_context(py: Python<'_>, context: &Py<PyAny>) -> PyResult<()> {
 }
 
 #[inline]
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn exit_context(py: Python<'_>, context: &Py<PyAny>) -> PyResult<()> {
     // SAFETY: `context` is the same kind of live Python context object expected
     // by CPython and the GIL is held. A nonzero result means an exception
@@ -87,13 +81,11 @@ pub fn exit_context(py: Python<'_>, context: &Py<PyAny>) -> PyResult<()> {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn call_noargs(py: Python<'_>, callback: &Py<PyAny>) -> PyResult<Py<PyAny>> {
     Ok(callback.bind(py).call0()?.unbind())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn call_onearg(
     py: Python<'_>,
@@ -103,7 +95,6 @@ fn call_onearg(
     Ok(callback.bind(py).call1((arg,))?.unbind())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn run_in_context(
     py: Python<'_>,
     context: &Py<PyAny>,
@@ -134,7 +125,6 @@ pub fn run_in_context(
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub fn run_in_context_noargs(
     py: Python<'_>,
@@ -163,7 +153,6 @@ pub fn run_in_context_noargs(
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub fn run_in_context_onearg(
     py: Python<'_>,
@@ -193,14 +182,12 @@ pub fn run_in_context_onearg(
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub fn ensure_running_loop(py: Python<'_>, loop_obj: &Py<PyAny>) -> PyResult<()> {
     set_running_loop_fn(py)?.call1(py, (loop_obj.clone_ref(py),))?;
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub fn clear_running_loop(py: Python<'_>) -> PyResult<()> {
     set_running_loop_fn(py)?.call1(py, (py.None(),))?;

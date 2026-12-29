@@ -29,7 +29,6 @@ use mio::Interest;
 
 use crate::vibeio::{fd_inner::InnerRawHandle, net::TcpStream, op::AcceptOp};
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn bind_one(address: SocketAddr) -> Result<StdTcpListener, io::Error> {
     let socket = socket2::Socket::new(
         socket2::Domain::for_address(address),
@@ -83,10 +82,6 @@ pub struct TcpListener {
 impl TcpListener {
     /// Accept an endpoint for handoff to another transport, without registering
     /// a temporary async stream or querying an unused peer address.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "TcpListener", future = true)
-    )]
     pub async fn accept_std(&self) -> io::Result<std::net::TcpStream> {
         #[cfg(unix)]
         {
@@ -102,7 +97,6 @@ impl TcpListener {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpListener"))]
     /// Cached address family for accepted socket handoffs.
     pub fn is_ipv6(&self) -> bool {
         self.ipv6
@@ -120,7 +114,6 @@ impl TcpListener {
     /// - The address is already in use
     /// - The process lacks permissions to bind to the address
     /// - The runtime is not active
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpListener"))]
     #[inline]
     pub fn bind(address: impl ToSocketAddrs) -> Result<Self, io::Error> {
         let addresses = address.to_socket_addrs()?;
@@ -142,7 +135,6 @@ impl TcpListener {
     ///
     /// This function will return an error if registration with the async driver
     /// fails.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpListener"))]
     #[inline]
     pub fn from_std(inner: std::net::TcpListener) -> Result<Self, io::Error> {
         #[cfg(unix)]
@@ -170,7 +162,6 @@ impl TcpListener {
     ///
     /// This function will return an error if registration with the async driver
     /// fails.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpListener"))]
     #[cfg(windows)]
     #[inline]
     pub fn from_std_poll(inner: std::net::TcpListener) -> Result<Self, io::Error> {
@@ -194,7 +185,6 @@ impl TcpListener {
     ///
     /// This function will return an error if the underlying socket is not
     /// bound.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TcpListener"))]
     #[inline]
     pub fn local_addr(&self) -> Result<SocketAddr, io::Error> {
         self.inner.local_addr()
@@ -209,10 +199,6 @@ impl TcpListener {
     /// This function will return an error in the following situations:
     /// - The listener is not bound to an address
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "TcpListener", future = true)
-    )]
     #[inline]
     pub async fn accept(&self) -> Result<(TcpStream, SocketAddr), io::Error> {
         let mut op = AcceptOp::new(&self.handle);
@@ -224,10 +210,6 @@ impl TcpListener {
 
 #[cfg(unix)]
 impl AsRawFd for TcpListener {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpListener as AsRawFd>")
-    )]
     #[inline]
     fn as_raw_fd(&self) -> RawFd {
         self.inner.as_raw_fd()
@@ -236,10 +218,6 @@ impl AsRawFd for TcpListener {
 
 #[cfg(unix)]
 impl IntoRawFd for TcpListener {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpListener as IntoRawFd>")
-    )]
     #[inline]
     fn into_raw_fd(self) -> RawFd {
         let Self { handle, inner, .. } = self;
@@ -250,10 +228,6 @@ impl IntoRawFd for TcpListener {
 
 #[cfg(windows)]
 impl AsRawSocket for TcpListener {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpListener as AsRawSocket>")
-    )]
     #[inline]
     fn as_raw_socket(&self) -> RawSocket {
         self.inner.as_raw_socket()
@@ -262,10 +236,6 @@ impl AsRawSocket for TcpListener {
 
 #[cfg(windows)]
 impl IntoRawSocket for TcpListener {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TcpListener as IntoRawSocket>")
-    )]
     #[inline]
     fn into_raw_socket(self) -> RawSocket {
         let Self { handle, inner, .. } = self;

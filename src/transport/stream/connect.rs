@@ -29,7 +29,6 @@ struct ConnectDone {
 }
 #[pymethods]
 impl ConnectDone {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ConnectDone"))]
     fn __call__(&self, _future: &Bound<'_, PyAny>) {
         self.wake.done.store(true, Ordering::Release);
         self.wake.waker.wake();
@@ -40,7 +39,6 @@ impl ConnectDone {
         }
         Ok(())
     }
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ConnectDone"))]
     fn __clear__(&mut self) {
         self.socket = None;
         self.wake.done.store(true, Ordering::Release);
@@ -48,7 +46,6 @@ impl ConnectDone {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 /// Keep the original socket alive and wake the native wait on cancellation.
 pub(crate) fn connect_wait_state(
     py: Python<'_>,
@@ -70,7 +67,6 @@ pub(crate) fn connect_wait_state(
     Ok(wake)
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub(crate) async fn run_connect_watch_task(
     core: Arc<LoopCore>,
     fd: fd_ops::RawFd,

@@ -57,10 +57,6 @@ pub struct UnixListener {
 impl UnixListener {
     /// Accept an endpoint without registering a temporary async stream or
     /// querying its peer address.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UnixListener", future = true)
-    )]
     pub async fn accept_std(&self) -> io::Result<StdUnixStream> {
         let mut op = AcceptUnixOp::new(&self.handle);
         let socket = poll_fn(move |cx| self.handle.poll_op(cx, &mut op)).await?;
@@ -84,7 +80,6 @@ impl UnixListener {
     /// - The path is already in use
     /// - The process lacks permissions
     /// - The runtime is not active
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UnixListener"))]
     #[inline]
     pub fn bind(path: impl AsRef<Path>) -> Result<Self, io::Error> {
         // Reject this known setup failure before bind mutates the filesystem.
@@ -106,7 +101,6 @@ impl UnixListener {
     ///
     /// This function will return an error if registration with the async driver
     /// fails.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UnixListener"))]
     #[inline]
     pub fn from_std(inner: StdUnixListener) -> Result<Self, io::Error> {
         let handle = InnerRawHandle::new(inner.as_raw_fd(), Interest::READABLE)?;
@@ -120,7 +114,6 @@ impl UnixListener {
     ///
     /// This function will return an error if the underlying socket is not
     /// bound.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "UnixListener"))]
     #[inline]
     pub fn local_addr(&self) -> Result<SocketAddr, io::Error> {
         self.inner.local_addr()
@@ -136,10 +129,6 @@ impl UnixListener {
     /// This function will return an error in the following situations:
     /// - The listener is not bound to an address
     /// - The runtime is not active
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "UnixListener", future = true)
-    )]
     #[inline]
     pub async fn accept(&self) -> Result<(UnixStream, SocketAddr), io::Error> {
         let mut op = AcceptUnixOp::new(&self.handle);
@@ -152,10 +141,6 @@ impl UnixListener {
 }
 
 impl AsRawFd for UnixListener {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UnixListener as AsRawFd>")
-    )]
     #[inline]
     fn as_raw_fd(&self) -> RawFd {
         self.inner.as_raw_fd()
@@ -163,10 +148,6 @@ impl AsRawFd for UnixListener {
 }
 
 impl IntoRawFd for UnixListener {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<UnixListener as IntoRawFd>")
-    )]
     #[inline]
     fn into_raw_fd(self) -> RawFd {
         let Self { handle, inner } = self;

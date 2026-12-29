@@ -11,7 +11,6 @@ use runtime::SmolRuntime;
 
 /// Capture the current Python event loop and contextvars so a Rust future can
 /// be attached to the active `rsloop` task.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 pub fn get_current_locals(py: Python<'_>) -> PyResult<TaskLocals> {
     pyo3_async_runtimes::generic::get_current_locals::<SmolRuntime>(py)
@@ -19,7 +18,6 @@ pub fn get_current_locals(py: Python<'_>) -> PyResult<TaskLocals> {
 
 /// Convert a `Send` Rust future into a Python awaitable bound to the currently
 /// running Python loop.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn future_into_py<F, T>(py: Python<'_>, fut: F) -> PyResult<Bound<'_, PyAny>>
 where
     F: Future<Output = PyResult<T>> + Send + 'static,
@@ -30,7 +28,6 @@ where
 
 /// Convert a `Send` Rust future into a Python awaitable using explicit task
 /// locals captured earlier.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn future_into_py_with_locals<F, T>(
     py: Python<'_>,
     locals: TaskLocals,
@@ -47,7 +44,6 @@ where
 /// Python loop.
 ///
 /// Call on the thread that runs the captured loop; the future is polled there.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn local_future_into_py<F, T>(py: Python<'_>, fut: F) -> PyResult<Bound<'_, PyAny>>
 where
     F: Future<Output = PyResult<T>> + 'static,
@@ -61,7 +57,6 @@ where
 ///
 /// Call on the thread that will run the captured loop. It may be stopped when
 /// this helper is called, but must run to drive completion or cancellation.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[allow(deprecated)]
 pub fn local_future_into_py_with_locals<F, T>(
     py: Python<'_>,
@@ -79,7 +74,6 @@ where
     })
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 /// Race an operation against the executor-independent async-io timer.
 pub(crate) async fn timeout<F: Future>(
     duration: std::time::Duration,

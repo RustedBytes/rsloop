@@ -48,7 +48,6 @@ use crate::vibeio::{
     task::{RemoteWakeContext, Task, TaskWake},
 };
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(crate) fn enqueue_local_wake(wake: &Arc<TaskWake>) -> bool {
     CURRENT_RUNTIME.with(|current| {
         let Ok(current) = current.try_borrow() else {
@@ -116,10 +115,6 @@ where
 {
     type Output = ();
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<SpawnFuture as Future>")
-    )]
     #[inline]
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = self.project();
@@ -170,7 +165,6 @@ pub struct JoinHandle<T> {
 
 impl<T> JoinHandle<T> {
     /// Creates a new `JoinHandle` with the given state.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "JoinHandle"))]
     #[inline]
     fn new(state: Rc<RefCell<JoinState<T>>>) -> Self {
         Self { state }
@@ -181,7 +175,6 @@ impl<T> JoinHandle<T> {
     /// The task will be interrupted and not resumed.
     /// If called from inside the task's own poll, its future is released when
     /// that poll returns; otherwise its pending future is released immediately.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "JoinHandle"))]
     #[inline]
     pub fn cancel(self) {
         let task = {
@@ -205,10 +198,6 @@ impl<T> JoinHandle<T> {
 impl<T> Future for JoinHandle<T> {
     type Output = T;
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<JoinHandle as Future>")
-    )]
     #[inline]
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         {
@@ -248,7 +237,6 @@ struct BlockOnNotify {
 }
 
 impl BlockOnNotify {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "BlockOnNotify"))]
     #[inline]
     fn new(remote_wake: Arc<RemoteWakeContext>) -> Arc<Self> {
         Arc::new(Self {
@@ -258,26 +246,22 @@ impl BlockOnNotify {
         })
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "BlockOnNotify"))]
     #[inline]
     fn is_ready(&self) -> bool {
         self.ready.load(Ordering::Acquire)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "BlockOnNotify"))]
     #[inline]
     fn take_ready(&self) -> bool {
         self.ready.swap(false, Ordering::AcqRel)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "BlockOnNotify"))]
     #[cfg(any(target_vendor = "apple", windows))]
     #[inline]
     fn force_ready(&self) {
         self.ready.store(true, Ordering::Release);
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "BlockOnNotify"))]
     #[inline]
     fn notify(&self) {
         self.ready.store(true, Ordering::Release);
@@ -300,7 +284,6 @@ impl BlockOnNotify {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "BlockOnNotify"))]
     #[inline]
     fn waker(self: &Arc<Self>) -> Waker {
         Waker::from(Arc::clone(self))
@@ -308,19 +291,11 @@ impl BlockOnNotify {
 }
 
 impl Wake for BlockOnNotify {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<BlockOnNotify as Wake>")
-    )]
     #[inline]
     fn wake(self: Arc<Self>) {
         self.notify();
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<BlockOnNotify as Wake>")
-    )]
     #[inline]
     fn wake_by_ref(self: &Arc<Self>) {
         self.notify();
@@ -333,10 +308,6 @@ impl CurrentRuntimeGuard {
     /// Enter a runtime, making it available for spawning tasks.
     ///
     /// Panics if called while already inside a runtime.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "CurrentRuntimeGuard")
-    )]
     #[inline]
     fn enter(runtime_inner: Rc<RuntimeInner>) -> Self {
         CURRENT_RUNTIME.with(|runtime| {
@@ -354,10 +325,6 @@ impl CurrentRuntimeGuard {
 
 impl Drop for CurrentRuntimeGuard {
     /// Exit the runtime, clearing the current runtime reference.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<CurrentRuntimeGuard as Drop>")
-    )]
     #[inline]
     fn drop(&mut self) {
         CURRENT_RUNTIME.with(|runtime| {
@@ -370,7 +337,6 @@ impl Drop for CurrentRuntimeGuard {
 /// Get the I/O driver for the current runtime.
 ///
 /// Returns `None` if called outside a runtime context.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(crate) fn current_driver() -> Option<Rc<AnyDriver>> {
     CURRENT_RUNTIME.with(|runtime| {
         let runtime = runtime.borrow();
@@ -384,7 +350,6 @@ pub(crate) fn current_driver() -> Option<Rc<AnyDriver>> {
 ///
 /// Returns `None` if called outside a runtime context or if timers are not
 /// enabled.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(crate) fn current_timer() -> Option<Rc<Timer>> {
     CURRENT_RUNTIME.with(|runtime| {
         let runtime = runtime.borrow();
@@ -398,7 +363,6 @@ pub(crate) fn current_timer() -> Option<Rc<Timer>> {
 ///
 /// Returns `None` if called outside a runtime context or if process support is
 /// not enabled.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(feature = "process")]
 pub(crate) fn current_zombie_reaper() -> Option<async_channel::Sender<ZombieReaperMessage>> {
     let runtime = CURRENT_RUNTIME.with(|runtime| {
@@ -422,7 +386,6 @@ pub(crate) fn current_zombie_reaper() -> Option<async_channel::Sender<ZombieReap
 ///
 /// # Examples
 /// See "Spawning and joining tasks" in `tools/vibeio-check/EXAMPLES.md`.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn spawn<T>(future: impl Future<Output = T> + 'static) -> JoinHandle<T>
 where
     T: 'static,
@@ -452,7 +415,6 @@ where
 /// See "Blocking work with an explicit pool" in
 /// `tools/vibeio-check/EXAMPLES.md` for a checked result and pool
 /// configuration.
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn spawn_blocking<T, F>(f: F) -> Result<T, SpawnBlockingError>
 where
     T: Send + 'static,
@@ -469,7 +431,6 @@ where
 ///
 /// Returns `true` if runtime-specific fs offload is enabled and we're inside a
 /// runtime.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(feature = "fs")]
 #[inline]
 pub(crate) fn offload_fs() -> bool {
@@ -518,7 +479,6 @@ pub struct Runtime {
 
 impl RuntimeInner {
     /// Spawn a task on this runtime.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     fn spawn_detached(&self, future: impl Future<Output = ()> + 'static) {
         let mut slab = self.token_to_task.borrow_mut();
         let vacant = slab.vacant_entry();
@@ -536,7 +496,6 @@ impl RuntimeInner {
         self.enqueue(task);
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     pub(crate) fn spawn<T>(&self, future: impl Future<Output = T> + 'static) -> JoinHandle<T>
     where
@@ -571,7 +530,6 @@ impl RuntimeInner {
         JoinHandle::new(state)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn poll_task(&self, task: Rc<Task>) {
         let mut future_slot = task.future.borrow_mut();
@@ -605,10 +563,6 @@ impl RuntimeInner {
     }
 
     /// Spawn a blocking task on this runtime's thread pool.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "RuntimeInner", future = true)
-    )]
     #[inline]
     pub(crate) async fn spawn_blocking<T, F>(&self, f: F) -> Result<T, SpawnBlockingError>
     where
@@ -620,20 +574,17 @@ impl RuntimeInner {
     }
 
     /// Enqueue a task for polling.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn enqueue(&self, task: Rc<Task>) {
         self.queue.borrow_mut().push_back(task);
     }
 
     /// Drain ready tasks into the given batch.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn drain_ready(&self, batch: &mut Batch<'_, Rc<Task>>, budget: usize) {
         self.drain_ready_with(|task| batch.push(task), budget);
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn drain_ready_with(&self, mut push: impl FnMut(Rc<Task>), mut budget: usize) {
         if budget != 0 {
@@ -665,7 +616,6 @@ impl RuntimeInner {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn stop_waiting(&self) {
         self.remote_wake.waiting.store(false, Ordering::Release);
@@ -674,7 +624,6 @@ impl RuntimeInner {
             .store(false, Ordering::Release);
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn should_skip_wait(&self) -> bool {
         if self.next_task.borrow().is_some() || !self.remote_wake.queue.is_empty() {
@@ -685,7 +634,6 @@ impl RuntimeInner {
     }
 
     /// Take the next task to run, if any.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeInner"))]
     #[inline]
     fn take_next_task(&self) -> Option<Rc<Task>> {
         let task = self.next_task.take();
@@ -697,7 +645,6 @@ impl RuntimeInner {
 }
 
 impl Runtime {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     /// Identify this runtime's actual driver, including automatic fallback.
     pub fn reactor_name(&self) -> &'static str {
         self.inner
@@ -710,7 +657,6 @@ impl Runtime {
     /// Create a new runtime with the given driver.
     ///
     /// By default, this enables the timer and file I/O offload.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     #[allow(dead_code)]
     #[inline]
     pub(crate) fn new(driver: AnyDriver) -> Self {
@@ -723,7 +669,6 @@ impl Runtime {
     }
 
     /// Create a new runtime with the given driver and options.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     #[inline]
     pub(crate) fn with_options(
         driver: AnyDriver,
@@ -779,7 +724,6 @@ impl Runtime {
     /// Spawn a task on this runtime.
     ///
     /// Returns a `JoinHandle` that can be awaited to get the task's output.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     #[inline]
     pub fn spawn<T>(&self, future: impl Future<Output = T> + 'static) -> JoinHandle<T>
     where
@@ -792,7 +736,6 @@ impl Runtime {
     }
 
     /// Spawn work whose output is discarded without allocating a join state.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     pub fn spawn_detached(&self, future: impl Future<Output = ()> + 'static) {
         self.inner
             .as_ref()
@@ -801,10 +744,6 @@ impl Runtime {
     }
 
     /// Spawn a blocking task on this runtime's thread pool.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "Runtime", future = true)
-    )]
     #[inline]
     pub async fn spawn_blocking<T, F>(&self, f: F) -> Result<T, SpawnBlockingError>
     where
@@ -821,7 +760,6 @@ impl Runtime {
         dead_code,
         reason = "Used by the Python embedding, not the standalone public-API harness"
     )]
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     pub(crate) fn poll_once(&self) {
         let inner = self.inner.as_ref().expect("runtime has been dropped");
         inner.driver.wait(Some(std::time::Duration::ZERO));
@@ -874,7 +812,6 @@ impl Runtime {
     ///
     /// This method blocks the current thread and drives the runtime until
     /// the provided future completes.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     #[inline]
     pub fn block_on<T>(&self, future: impl Future<Output = T>) -> T {
         self.drive(future, None)
@@ -883,7 +820,6 @@ impl Runtime {
 
     /// Bound a root wait directly in the driver rather than allocating a Sleep
     /// timer entry. Expiration drops the root future before returning.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     #[allow(
         dead_code,
         reason = "Used by the Python embedding, not the standalone runtime harness"
@@ -896,7 +832,6 @@ impl Runtime {
         self.drive(future, Some(deadline))
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Runtime"))]
     fn drive<T>(
         &self,
         future: impl Future<Output = T>,
@@ -1021,7 +956,6 @@ impl Runtime {
 }
 
 impl Drop for Runtime {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Runtime as Drop>"))]
     fn drop(&mut self) {
         // Drop all tasks with current runtime entered
         let inner = self.inner.take().expect("runtime has been dropped");

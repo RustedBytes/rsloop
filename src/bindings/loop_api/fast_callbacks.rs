@@ -16,11 +16,9 @@ thread_local! {
 /// The lifecycle entry's PyO3 guard already tracks attachment while Python
 /// callbacks execute. Keep other threads and calls outside that frame on the
 /// ordinary trampoline, including its deferred-reference cleanup.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(super) fn with_attached_callbacks<T>(py: Python<'_>, run: impl FnOnce() -> T) -> T {
     struct Restore(bool);
     impl Drop for Restore {
-        #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Restore"))]
         fn drop(&mut self) {
             ATTACHED_CALLBACK_SCOPE.with(|scope| scope.set(self.0));
         }
@@ -101,7 +99,6 @@ unsafe extern "C" fn soon_entry(
     output
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 unsafe fn schedule(
     py: Python<'_>,
     slf: *mut ffi::PyObject,
@@ -251,7 +248,6 @@ unsafe fn schedule(
     Ok(handle.into_ptr())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 unsafe fn soon(
     py: Python<'_>,
     slf: *mut ffi::PyObject,
@@ -263,7 +259,6 @@ unsafe fn soon(
     unsafe { schedule(py, slf, args, nargs, names, CallbackKind::Soon) }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 unsafe fn threadsafe(
     py: Python<'_>,
     slf: *mut ffi::PyObject,
@@ -325,7 +320,6 @@ unsafe extern "C" fn handle_dealloc(object: *mut ffi::PyObject) {
     trap.disarm();
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(crate) fn install_fast_callbacks(py: Python<'_>) -> PyResult<()> {
     // Descriptors borrow their method definition forever. These contain only
     // static strings/function pointers, no interpreter-owned objects. Allocate

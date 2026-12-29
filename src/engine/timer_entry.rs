@@ -7,7 +7,6 @@ use std::{
     time::Instant,
 };
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn compare_timer_parts<T: Ord>(
     left_when: &T,
     left_seq: u64,
@@ -38,17 +37,14 @@ pub(super) struct TimerQueue {
 }
 
 impl TimerQueue {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn new() -> Self {
         Self::default()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn is_empty(&self) -> bool {
         self.ordered.is_empty() && self.unordered.is_empty()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn len(&self) -> usize {
         self.ordered.len() + self.unordered.len()
     }
@@ -56,7 +52,6 @@ impl TimerQueue {
     /// Retain live entries in linear time, rebuilding the heap only after a
     /// cancellation burst. Transfer removed shells to the ready drain rather
     /// than dropping shared callback ownership under a queue borrow.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn compact_cancelled(&mut self, ready: &mut VecDeque<super::commands::ReadyItem>) {
         let mut retain = |entry: &TimerEntry| {
             if !entry.callback.cancelled() {
@@ -72,7 +67,6 @@ impl TimerQueue {
         self.unordered.retain(retain);
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn push(&mut self, entry: TimerEntry, immediate: bool) {
         // TimerEntry's comparison is reversed for the min-deadline heap.
         // Remote scheduling/merging can reorder even zero-delay timers.
@@ -83,7 +77,6 @@ impl TimerQueue {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn peek(&self) -> Option<&TimerEntry> {
         match (self.ordered.front(), self.unordered.peek()) {
             (Some(front), Some(top)) if top > front => Some(top),
@@ -92,7 +85,6 @@ impl TimerQueue {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn pop(&mut self) -> Option<TimerEntry> {
         match (self.ordered.front(), self.unordered.peek()) {
             (Some(front), Some(top)) if top > front => self.unordered.pop(),
@@ -101,12 +93,10 @@ impl TimerQueue {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn append_heap(&mut self, other: &mut BinaryHeap<TimerEntry>) {
         self.unordered.append(other);
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerQueue"))]
     pub(super) fn drain_into(&mut self, other: &mut BinaryHeap<TimerEntry>) {
         other.append(&mut self.unordered);
         other.extend(self.ordered.drain(..));
@@ -114,10 +104,6 @@ impl TimerQueue {
 }
 
 impl PartialEq for TimerEntry {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TimerEntry as PartialEq>")
-    )]
     fn eq(&self, other: &Self) -> bool {
         self.when == other.when && self.seq == other.seq
     }
@@ -126,20 +112,12 @@ impl PartialEq for TimerEntry {
 impl Eq for TimerEntry {}
 
 impl PartialOrd for TimerEntry {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TimerEntry as PartialOrd>")
-    )]
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
 impl Ord for TimerEntry {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TimerEntry as Ord>")
-    )]
     fn cmp(&self, other: &Self) -> Ordering {
         compare_timer_parts(&self.when, self.seq, &other.when, other.seq)
     }

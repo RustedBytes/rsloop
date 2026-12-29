@@ -105,10 +105,6 @@ pub struct PendingReady<T = ReadyItem> {
 }
 
 impl<T> Default for PendingReady<T> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PendingReady as Default>")
-    )]
     fn default() -> Self {
         Self {
             items: VecDeque::new(),
@@ -120,7 +116,6 @@ impl<T> Default for PendingReady<T> {
 impl<T> PendingReady<T> {
     /// Queues `item`, scheduled after `local_mark` loop-thread enqueues.
     #[inline]
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PendingReady"))]
     pub(crate) fn push(&mut self, item: T, local_mark: u64) {
         self.mark(local_mark);
         self.items.push_back(item);
@@ -128,7 +123,6 @@ impl<T> PendingReady<T> {
 
     /// Queues `items` in order, all scheduled after `local_mark` loop-thread
     /// enqueues.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PendingReady"))]
     pub(crate) fn extend(&mut self, items: impl IntoIterator<Item = T>, local_mark: u64) {
         let (len, marks) = (self.items.len(), self.marks.len());
         self.mark(local_mark);
@@ -140,14 +134,12 @@ impl<T> PendingReady<T> {
 
     /// Takes every item out of scheduling order tracking, once the run that
     /// could merge it with loop-thread work has ended.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PendingReady"))]
     pub(crate) fn take_items(&mut self) -> VecDeque<T> {
         self.marks.clear();
         std::mem::take(&mut self.items)
     }
 
     #[inline]
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PendingReady"))]
     fn mark(&mut self, local_mark: u64) {
         if self
             .marks

@@ -71,7 +71,6 @@ struct CancelLookup(Arc<AtomicBool>);
 
 #[pymethods]
 impl CancelLookup {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "CancelLookup"))]
     fn __call__(&self, _future: &Bound<'_, PyAny>) {
         // Any settled future no longer needs its queued lookup, including one
         // explicitly settled by its caller rather than cancelled.
@@ -83,7 +82,6 @@ impl CancelLookup {
 /// Returns None to keep the Python path: subclasses and custom default
 /// executors stay authoritative, and unusual arguments keep CPython's
 /// conversion and errors.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(super) fn getaddrinfo<'py>(
     slf: &Py<PyLoop>,
     py: Python<'py>,
@@ -162,7 +160,6 @@ unsafe extern "C" {
 /// through the C API as CPython does, so replacing the Python-level
 /// `sys.audit` cannot skip a registered hook. A hook's error refuses the
 /// lookup.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn audit(
     py: Python<'_>,
     host: &Bound<'_, PyAny>,
@@ -197,7 +194,6 @@ fn audit(
 /// module and `__dict__`, so the function is recognised by what a wrapper
 /// cannot copy: a plain function whose globals are the `socket` module's
 /// namespace, whose code is named `getaddrinfo`, and which wraps nothing.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn stdlib_getaddrinfo_in_place(py: Python<'_>) -> PyResult<bool> {
     // Function identity is mutable instrumentation's stable anchor: replacing
     // __code__ or adding __wrapped__ leaves the function object unchanged.
@@ -230,7 +226,6 @@ fn stdlib_getaddrinfo_in_place(py: Python<'_>) -> PyResult<bool> {
 /// `socket` module's `_socket` global) is CPython's builtin: a builtin
 /// function of the `_socket` extension module named `getaddrinfo`. A
 /// replaced delegate keeps the Python path.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn builtin_delegate_in_place(py: Python<'_>, socket: &Bound<'_, PyModule>) -> PyResult<bool> {
     static BUILTIN: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
     let delegate = socket.getattr("_socket")?.getattr("getaddrinfo")?;
@@ -252,7 +247,6 @@ fn builtin_delegate_in_place(py: Python<'_>, socket: &Bound<'_, PyModule>) -> Py
 }
 
 /// `Some(None)` for a None argument, None when `encode` declines the value.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn encode_optional(
     value: Option<&Bound<'_, PyAny>>,
     encode: fn(&Bound<'_, PyAny>) -> Option<CString>,
@@ -266,7 +260,6 @@ fn encode_optional(
 
 /// A `str` host in the IDNA codec's ASCII fast path (encoded unchanged), or
 /// `bytes`. Other strings need the codec itself.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn encode_host(host: &Bound<'_, PyAny>) -> Option<CString> {
     if let Ok(text) = host.cast_exact::<PyString>() {
         let name = text.to_str().ok()?;
@@ -280,7 +273,6 @@ fn encode_host(host: &Bound<'_, PyAny>) -> Option<CString> {
 
 /// Whether `encodings.idna` returns `name.encode("ascii")` for `name`: ASCII,
 /// no empty label before the last one, and no label of 64 bytes or more.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn idna_ascii_unchanged(name: &str) -> bool {
     if name.is_empty() || !name.is_ascii() {
         return false;
@@ -295,7 +287,6 @@ fn idna_ascii_unchanged(name: &str) -> bool {
 
 /// An `int` port in range (formatted as CPython formats it), or a `str` /
 /// `bytes` service.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn encode_port(port: &Bound<'_, PyAny>) -> Option<CString> {
     if let Ok(number) = port.cast_exact::<PyInt>() {
         return CString::new(number.extract::<u16>().ok()?.to_string()).ok();
@@ -309,7 +300,6 @@ fn encode_port(port: &Bound<'_, PyAny>) -> Option<CString> {
 
 impl Query {
     /// Calls `getaddrinfo(3)`; runs on a pool worker without the GIL.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Query"))]
     fn resolve(&self) -> Outcome {
         // SAFETY: an all-zero addrinfo is the documented empty hints value.
         let mut hints: libc::addrinfo = unsafe { std::mem::zeroed() };
@@ -362,7 +352,6 @@ impl Query {
 }
 
 /// The sockaddr of one entry, decoded as CPython's `makesockaddr` does.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn address(info: &libc::addrinfo) -> Option<Address> {
     if info.ai_addr.is_null() || info.ai_addrlen == 0 {
         return None;
@@ -399,7 +388,6 @@ fn address(info: &libc::addrinfo) -> Option<Address> {
 
 /// glibc's `inet_ntop(AF_INET6)`, which CPython uses for IPv6 addresses.
 /// Rust's own formatting differs for IPv4-compatible addresses (`::1.2.3.4`).
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn ntop6(octets: [u8; 16]) -> String {
     use std::fmt::Write;
 
@@ -458,7 +446,6 @@ fn ntop6(octets: [u8; 16]) -> String {
 
 /// Settles the future on the loop thread with what `socket.getaddrinfo`
 /// would have returned or raised.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn complete(py: Python<'_>, future: &Py<PyAny>, outcome: Outcome) -> PyResult<()> {
     let future = future.bind(py);
     if crate::python_names::call_method0(py, future, crate::python_names::done(py))?
@@ -489,7 +476,6 @@ fn complete(py: Python<'_>, future: &Py<PyAny>, outcome: Outcome) -> PyResult<()
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn rows_to_list(py: Python<'_>, rows: Vec<Row>) -> PyResult<Bound<'_, PyList>> {
     let socket = py.import("socket")?;
     let families = socket.getattr("AddressFamily")?;
@@ -526,7 +512,6 @@ fn rows_to_list(py: Python<'_>, rows: Vec<Row>) -> PyResult<Bound<'_, PyList>> {
 }
 
 /// `socket._intenum_converter`: the enum member, or the plain int.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn int_enum<'py>(class: &Bound<'py, PyAny>, value: i32) -> PyResult<Bound<'py, PyAny>> {
     let py = class.py();
     match class.call1((value,)) {
@@ -539,7 +524,6 @@ fn int_enum<'py>(class: &Bound<'py, PyAny>, value: i32) -> PyResult<Bound<'py, P
 }
 
 /// `socket.gaierror(code, gai_strerror(code))`, as CPython raises it.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn gaierror(py: Python<'_>, code: i32) -> PyErr {
     // SAFETY: gai_strerror returns a static NUL-terminated message.
     let message = unsafe { CStr::from_ptr(libc::gai_strerror(code)) }
@@ -558,7 +542,6 @@ fn gaierror(py: Python<'_>, code: i32) -> PyErr {
 /// The `OSError` `PyErr_SetFromErrno` raises for `EAI_SYSTEM`:
 /// `OSError(errno, os.strerror(errno))`, which picks the errno's subclass, or
 /// `OSError(0, "Error")` when `errno` was not set.
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn os_error(py: Python<'_>, errno: i32) -> PyErr {
     let message = if errno == 0 {
         Ok(PyString::new(py, "Error").into_any())

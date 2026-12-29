@@ -28,28 +28,16 @@ struct InlineWriteSegments<'py> {
     len: usize,
 }
 impl<'py> InlineWriteSegments<'py> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "InlineWriteSegments")
-    )]
     fn new() -> Self {
         Self {
             items: std::array::from_fn(|_| std::mem::MaybeUninit::uninit()),
             len: 0,
         }
     }
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "InlineWriteSegments")
-    )]
     fn push(&mut self, value: Bound<'py, PyBytes>) {
         self.items[self.len].write(value);
         self.len += 1;
     }
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "InlineWriteSegments")
-    )]
     fn as_slice(&self) -> &[Bound<'py, PyBytes>] {
         // SAFETY: push initializes each prefix element before increasing len;
         // MaybeUninit<T> has T's layout, and this immutable borrow retains it.
@@ -57,10 +45,6 @@ impl<'py> InlineWriteSegments<'py> {
     }
 }
 impl Drop for InlineWriteSegments<'_> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<InlineWriteSegments as Drop>")
-    )]
     fn drop(&mut self) {
         for item in &mut self.items[..self.len] {
             // SAFETY: exactly the initialized prefix contains owned values.
@@ -72,7 +56,6 @@ impl Drop for InlineWriteSegments<'_> {
 }
 
 impl PyStreamTransport {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     pub(crate) fn write_data(&self, py: Python<'_>, data: &Bound<'_, PyAny>) -> PyResult<()> {
         let (closing, writable, backpressure_active) = self.core.write_status();
         if closing {
@@ -112,12 +95,10 @@ impl PyStreamTransport {
 
 #[pymethods]
 impl PyStreamTransport {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn write(&self, py: Python<'_>, data: &Bound<'_, PyAny>) -> PyResult<()> {
         self.write_data(py, data)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     pub(super) fn writelines(&self, py: Python<'_>, seq: &Bound<'_, PyAny>) -> PyResult<()> {
         if self.core.has_text_encoding {
             for item in seq.try_iter()? {
@@ -175,7 +156,6 @@ impl PyStreamTransport {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn close(&self) -> PyResult<()> {
         self.core.flush_pending_direct_write();
         #[cfg(windows)]
@@ -208,7 +188,6 @@ impl PyStreamTransport {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn abort(&self) -> PyResult<()> {
         self.core.discard_pending_direct_write();
         self.core.set_closing();
@@ -230,17 +209,14 @@ impl PyStreamTransport {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn is_closing(&self) -> bool {
         self.core.is_closing()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn can_write_eof(&self) -> bool {
         self.core.can_write_eof()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn write_eof(&self) -> PyResult<()> {
         if !self.core.can_write_eof() {
             return Err(PyRuntimeError::new_err(
@@ -274,7 +250,6 @@ impl PyStreamTransport {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     #[pyo3(signature=(name, default=None))]
     fn get_extra_info(&self, py: Python<'_>, name: &str, default: Option<Py<PyAny>>) -> Py<PyAny> {
         self.core
@@ -282,50 +257,41 @@ impl PyStreamTransport {
             .unwrap_or_else(|| default.unwrap_or_else(|| py.None()))
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn get_protocol(&self, py: Python<'_>) -> Py<PyAny> {
         self.core.get_protocol(py)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn set_protocol(&self, py: Python<'_>, protocol: Py<PyAny>) {
         self.core
             .set_protocol(py, protocol)
             .expect("failed to update transport protocol");
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn pause_reading(&self) {
         self.core.pause_reading();
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn resume_reading(&self) {
         self.core.resume_reading();
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn is_reading(&self) -> bool {
         self.core.is_reading()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn get_write_buffer_size(&self) -> usize {
         self.core.get_write_buffer_size()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn get_write_buffer_limits(&self) -> (usize, usize) {
         self.core.get_write_buffer_limits()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     #[pyo3(signature=(high=None, low=None))]
     fn set_write_buffer_limits(&self, high: Option<usize>, low: Option<usize>) -> PyResult<()> {
         self.core.set_write_buffer_limits(high, low)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyStreamTransport"))]
     fn __repr__(&self) -> String {
         format!("<StreamTransport closing={}>", self.is_closing())
     }

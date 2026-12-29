@@ -20,7 +20,6 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn empty_callback_context(py: Python<'_>) -> PyResult<Py<PyAny>> {
     #[cfg(not(Py_GIL_DISABLED))]
     if let Some(context) = EMPTY_CALLBACK_CONTEXT.with(|slot| slot.borrow_mut().take()) {
@@ -30,7 +29,6 @@ fn empty_callback_context(py: Python<'_>) -> PyResult<Py<PyAny>> {
     unsafe { Ok(Bound::from_owned_ptr_or_err(py, pyo3::ffi::PyContext_New())?.unbind()) }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn recycle_callback_context(py: Python<'_>, context: Py<PyAny>) {
     #[cfg(not(Py_GIL_DISABLED))]
     {
@@ -53,10 +51,6 @@ struct CallbackResult<'py> {
     _python: std::marker::PhantomData<Python<'py>>,
 }
 impl Drop for CallbackResult<'_> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<CallbackResult as Drop>")
-    )]
     fn drop(&mut self) {
         // SAFETY: this owns a nonnull result reference; the Python lifetime
         // prevents moving its destruction outside the attached invocation.
@@ -69,13 +63,11 @@ impl Drop for CallbackResult<'_> {
 pub type CallbackId = u64;
 
 #[inline]
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn call_callback_noargs(py: Python<'_>, callback: &Py<PyAny>) -> PyResult<Py<PyAny>> {
     Ok(callback.bind(py).call0()?.unbind())
 }
 
 #[inline]
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn call_callback_onearg(
     py: Python<'_>,
     callback: &Py<PyAny>,
@@ -137,7 +129,6 @@ impl ReadyCallback {
     /// path.
     ///
     /// `context_needs_run` records whether invocation must enter `context`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn new(
         py: Python<'_>,
         id: CallbackId,
@@ -162,7 +153,6 @@ impl ReadyCallback {
         Self::from_args(id, kind, callback, args, context, context_needs_run)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub(crate) fn from_args(
         id: CallbackId,
         kind: CallbackKind,
@@ -201,14 +191,12 @@ impl ReadyCallback {
 impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
     #[inline]
     /// Returns the loop-unique identifier assigned to this callback.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn id(&self) -> CallbackId {
         self.id
     }
 
     #[inline]
     /// Returns the scheduling source used for diagnostics and re-arming I/O.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn kind(&self) -> CallbackKind {
         match self.source {
             CallbackSource::Soon => CallbackKind::Soon,
@@ -223,7 +211,6 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
 
     #[inline]
     /// Borrows the underlying Python callable.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn callback(&self) -> &Py<PyAny> {
         &self.callback
     }
@@ -231,14 +218,12 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
     #[inline]
     /// Borrows the captured Context, or the implicit-empty marker for a
     /// one-shot callback whose private Context is created on invocation.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn context(&self) -> &Py<PyAny> {
         &self.context
     }
 
     #[inline]
     /// Reports whether invocation needs to enter the captured context.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn context_needs_run(&self) -> bool {
         self.context_needs_run
     }
@@ -247,12 +232,10 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
     ///
     /// A nested-context error falls back to direct invocation because that
     /// means the desired context is already active on this thread.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn invoke(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.invoke_with(py, |ready| ready.invoke_direct(py))
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     /// Invoke a scheduled callback and release its result after context exit.
     pub fn invoke_discard(&self, py: Python<'_>) -> PyResult<()> {
         let result = self.invoke_with(py, |ready| ready.invoke_direct_raw(py))?;
@@ -260,7 +243,6 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     fn invoke_with<R>(&self, py: Python<'_>, call: impl Fn(&Self) -> PyResult<R>) -> PyResult<R> {
         if !self.context_needs_run {
             return call(self);
@@ -297,7 +279,6 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     fn invoke_direct_raw<'py>(&self, py: Python<'py>) -> PyResult<CallbackResult<'py>> {
         // SAFETY: the callback and stored arguments remain owned by self. The
         // inline arrays and tuple are valid for the synchronous call, which
@@ -336,7 +317,6 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     fn invoke_direct(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         match &self.args {
             None => call_callback_noargs(py, &self.callback),
@@ -352,7 +332,6 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
 
     #[inline]
     /// Reports whether this callback has been cancelled.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Relaxed)
     }
@@ -362,7 +341,6 @@ impl<const SOURCE_WORDS: usize> ReadyCallback<SOURCE_WORDS> {
     ///
     /// Cancellation is idempotent and does not remove an already queued value;
     /// the loop skips it when draining the ready queue.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "ReadyCallback"))]
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::Relaxed);
     }
@@ -385,7 +363,6 @@ pub struct PyHandle {
 impl PyHandle {
     #[inline]
     /// Wraps a callback in a Python-visible handle.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyHandle"))]
     pub fn new(callback: ReadyCallback) -> Self {
         assert!(matches!(
             callback.source,
@@ -419,7 +396,6 @@ impl PyHandle {
 
     #[inline]
     /// Borrows the callback controlled by this handle.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyHandle"))]
     pub fn ready(&self) -> &ReadyCallback<0> {
         &self.callback
     }
@@ -427,18 +403,15 @@ impl PyHandle {
 
 #[pymethods]
 impl PyHandle {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyHandle"))]
     fn cancel(&self) -> PyResult<()> {
         self.callback.cancel();
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyHandle"))]
     fn cancelled(&self) -> bool {
         self.callback.cancelled()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyHandle"))]
     fn __repr__(&self) -> String {
         format!(
             "<Handle id={} cancelled={}>",
@@ -467,7 +440,6 @@ struct TimerState {
 }
 
 impl TimerCallback {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub fn new(ready: ReadyCallback, cancelled_timers: Arc<AtomicUsize>) -> Self {
         Self {
             id: ready.id(),
@@ -481,7 +453,6 @@ impl TimerCallback {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub(super) fn from_shared(
         ready: Arc<ReadyCallback>,
         cancelled_timers: Arc<AtomicUsize>,
@@ -498,19 +469,16 @@ impl TimerCallback {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub(super) fn shared_ready(&self) -> Option<&ReadyCallback> {
         self.legacy.as_deref()
     }
 
     #[inline]
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub fn id(&self) -> CallbackId {
         self.id
     }
 
     #[inline]
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub fn cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Relaxed)
             || self.legacy.as_ref().is_some_and(|ready| ready.cancelled())
@@ -520,7 +488,6 @@ impl TimerCallback {
     /// as invocation. Drop outside it: DECREF can run reentrant finalizers.
     /// The Python handle calls this while attached; Rust callers can also use
     /// PyO3's deferred decref when detached.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub fn cancel(&self) {
         let ready = {
             let mut state = self.state.lock().expect("poisoned timer state");
@@ -540,7 +507,6 @@ impl TimerCallback {
 
     /// Queue removal and cancellation share the lock so repeated cancellation,
     /// cross-thread removal and loop shutdown count each tombstone once.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub(super) fn dequeue(&self) {
         let mut state = self.state.lock().expect("poisoned timer state");
         if state.queued && self.cancelled.load(Ordering::Relaxed) {
@@ -553,7 +519,6 @@ impl TimerCallback {
     /// can prevent a not-yet-claimed invocation, but cannot invalidate a
     /// running callback's arguments/context. No lock crosses Python
     /// execution.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "TimerCallback"))]
     pub(super) fn take_ready(&self) -> Option<ReadyCallback> {
         self.state
             .lock()
@@ -564,10 +529,6 @@ impl TimerCallback {
 }
 
 impl Drop for TimerCallback {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<TimerCallback as Drop>")
-    )]
     fn drop(&mut self) {
         let state = self.state.get_mut().expect("poisoned timer state");
         if state.queued && *self.cancelled.get_mut() {
@@ -602,7 +563,6 @@ enum TimerHandleCallback {
 impl PyTimerHandle {
     #[inline]
     /// Creates a timer handle for a callback scheduled at loop time `when`.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyTimerHandle"))]
     pub fn new(callback_id: CallbackId, when: f64, callback: &Arc<ReadyCallback>) -> Self {
         Self {
             callback_id,
@@ -612,7 +572,6 @@ impl PyTimerHandle {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyTimerHandle"))]
     pub(crate) fn new_timer(
         callback_id: CallbackId,
         when: f64,
@@ -886,7 +845,6 @@ mod tests {
 
 #[pymethods]
 impl PyTimerHandle {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyTimerHandle"))]
     fn cancel(&self) -> PyResult<()> {
         self.cancelled.store(true, Ordering::Relaxed);
         match &self.callback {
@@ -904,17 +862,14 @@ impl PyTimerHandle {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyTimerHandle"))]
     fn cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Relaxed)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyTimerHandle"))]
     fn when(&self) -> f64 {
         self.when
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "PyTimerHandle"))]
     fn __repr__(&self) -> String {
         format!(
             "<TimerHandle id={} when={:.6} cancelled={}>",

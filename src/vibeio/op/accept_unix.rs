@@ -27,7 +27,6 @@ pub type AcceptUnixOp<'a> = AcceptSocketOp<'a>;
 use crate::vibeio::driver::CompletionIoResult;
 
 impl<'a> AcceptSocketOp<'a> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "AcceptSocketOp"))]
     #[inline]
     pub fn new(handle: &'a InnerRawHandle) -> Self {
         Self {
@@ -40,19 +39,11 @@ impl<'a> AcceptSocketOp<'a> {
 impl Op for AcceptSocketOp<'_> {
     type Output = OwnedFd;
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<AcceptSocketOp as Op>")
-    )]
     #[cfg(target_os = "linux")]
     fn completion_returns_fd(&self) -> bool {
         true
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<AcceptSocketOp as Op>")
-    )]
     #[inline]
     fn poll_poll(
         &mut self,
@@ -106,10 +97,6 @@ impl Op for AcceptSocketOp<'_> {
         Poll::Ready(Ok(owned))
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<AcceptSocketOp as Op>")
-    )]
     #[inline]
     fn poll_completion(
         &mut self,
@@ -162,10 +149,6 @@ impl Op for AcceptSocketOp<'_> {
         Poll::Ready(Ok(owned))
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<AcceptSocketOp as Op>")
-    )]
     #[cfg(target_os = "linux")]
     #[inline]
     fn build_completion_entry(
@@ -187,10 +170,6 @@ impl Op for AcceptSocketOp<'_> {
 }
 
 impl Drop for AcceptSocketOp<'_> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<AcceptSocketOp as Drop>")
-    )]
     #[inline]
     fn drop(&mut self) {
         if let Some(completion_token) = self.completion_token {

@@ -22,7 +22,6 @@ use crate::{
     },
 };
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg_attr(not(kani), optimize(size))]
 pub(crate) fn add_module_contents(m: &Bound<'_, PyModule>) -> PyResult<()> {
     add_module_classes(m)?;
@@ -33,7 +32,6 @@ pub(crate) fn add_module_contents(m: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg_attr(not(kani), optimize(size))]
 fn add_module_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLoop>()?;
@@ -49,7 +47,6 @@ fn add_module_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg_attr(not(kani), optimize(size))]
 fn add_event_loop_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(new_event_loop, m)?)?;
@@ -60,7 +57,6 @@ fn add_event_loop_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg_attr(not(kani), optimize(size))]
 fn add_stream_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(open_connection, m)?)?;
@@ -68,21 +64,14 @@ fn add_stream_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg_attr(not(kani), optimize(size))]
 fn add_diagnostic_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(build_info, m)?)?;
     m.add_function(wrap_pyfunction!(transport_stats, m)?)?;
     m.add_function(wrap_pyfunction!(reset_transport_stats, m)?)?;
-    #[cfg(feature = "profile")]
-    {
-        m.add_function(wrap_pyfunction!(crate::profile::hotpath_start, m)?)?;
-        m.add_function(wrap_pyfunction!(crate::profile::hotpath_stop, m)?)?;
-    }
     Ok(())
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg_attr(not(kani), optimize(size))]
 fn add_module_compat_aliases(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("_future_done_stop", m.getattr("future_done_stop")?)?;
