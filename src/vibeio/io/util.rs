@@ -664,7 +664,7 @@ mod duplex_tests {
     fn bidirectional_error_does_not_wait_for_other_direction() {
         use std::future::Future;
         let (peer, endpoint) = tokio::io::duplex(1);
-        let mut copy = Box::pin(copy_bidirectional(ReadError, endpoint));
+        let mut copy = std::pin::pin!(copy_bidirectional(ReadError, endpoint));
         let result = copy
             .as_mut()
             .poll(&mut std::task::Context::from_waker(std::task::Waker::noop()));
