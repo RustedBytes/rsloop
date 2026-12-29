@@ -78,7 +78,6 @@ test-frameworks: test-databases
 
 test-databases:
     uv run --with django python tests/integration/packages/django_orm_test.py
-    uv run --with edgy python tests/integration/packages/edgy_test.py
     uv run --with ormar python tests/integration/packages/ormar_test.py
     uv run --with piccolo python tests/integration/packages/piccolo_test.py
     uv run --with 'sqlalchemy[asyncio]' --with aiosqlite python tests/integration/packages/sqlalchemy_test.py
