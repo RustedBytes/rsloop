@@ -3284,7 +3284,7 @@ wheels = [
 
 [[package]]
 name = "rsloop"
-version = "0.1.70"
+version = "0.1.71"
 source = { editable = "." }
 
 [package.dev-dependencies]
