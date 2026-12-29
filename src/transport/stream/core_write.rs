@@ -292,7 +292,7 @@ impl StreamTransportCore {
             self.notify_pause_writing();
         }
 
-        if !self.direct_write_scheduled.swap(true, Ordering::AcqRel)
+        if !self.direct_write_scheduled.swap(true, Ordering::SeqCst)
             && self
                 .loop_core
                 .send_command(LoopCommand::Transport(LoopTransportCommand::StreamWrite(
@@ -311,7 +311,7 @@ impl StreamTransportCore {
     )]
     pub(crate) fn flush_pending_direct_write(self: &Arc<Self>) {
         #[cfg(windows)]
-        if self.poll_reader_requested() && !self.poll_reader_ready.load(Ordering::Acquire) {
+        if self.poll_reader_requested() && !self.poll_reader_ready.load(Ordering::SeqCst) {
             return;
         }
         self.direct_write_scheduled.store(false, Ordering::Release);
@@ -449,7 +449,7 @@ impl StreamTransportCore {
             // reader is in readiness mode first, which also makes the socket
             // nonblocking, and stage writes while any transition completes.
             self.request_poll_reader();
-            if !self.poll_reader_ready.load(Ordering::Acquire) {
+            if !self.poll_reader_ready.load(Ordering::SeqCst) {
                 return self.stage_direct_write_buffer(OwnedWriteBuffer::from_python(bytes));
             }
         }
@@ -633,7 +633,7 @@ impl StreamTransportCore {
             && (!self.server_side || data.remaining().len() >= SERVER_POLL_READER_WRITE_THRESHOLD)
         {
             self.request_poll_reader();
-            if !self.poll_reader_ready.load(Ordering::Acquire) {
+            if !self.poll_reader_ready.load(Ordering::SeqCst) {
                 return self.stage_direct_write_buffer(data);
             }
         }

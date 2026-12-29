@@ -136,9 +136,9 @@ impl StreamTransportCore {
         if rebound && transport_stats_enabled() {
             TRANSPORT_POLL_REBINDS.fetch_add(1, Ordering::Relaxed);
         }
-        self.poll_reader_ready.store(true, Ordering::Release);
+        self.poll_reader_ready.store(true, Ordering::SeqCst);
         self.state_cv.notify_all();
-        if rebound && self.direct_write_scheduled.load(Ordering::Acquire) {
+        if rebound && self.direct_write_scheduled.load(Ordering::SeqCst) {
             let _ = self.loop_core.send_command(LoopCommand::Transport(
                 LoopTransportCommand::StreamWrite(Arc::clone(self)),
             ));
