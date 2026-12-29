@@ -32,7 +32,6 @@ class PyLoop(AbstractEventLoop):
         eager_start: bool | None = None,
         **kwargs: Any,
     ) -> Task[_T]: ...
-    def set_slow_callback_duration(self, value: float) -> None: ...
 
 async def start_server(
     client_connected_cb: Callable[[StreamReader, StreamWriter], Awaitable[None]]
