@@ -8,10 +8,6 @@ pub struct DefaultBlockingThreadPool {
 impl DefaultBlockingThreadPool {
     /// Creates a new `DefaultBlockingThreadPool` with the default maximum
     /// number of threads.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "DefaultBlockingThreadPool")
-    )]
     #[inline]
     pub fn new() -> Self {
         Self::with_max_threads(512)
@@ -23,10 +19,6 @@ impl DefaultBlockingThreadPool {
     /// # Panics
     ///
     /// Panics if the maximum is zero or exceeds the pool's supported size.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "DefaultBlockingThreadPool")
-    )]
     #[inline]
     pub fn with_max_threads(num_threads: usize) -> Self {
         Self {
@@ -49,34 +41,18 @@ impl DefaultBlockingThreadPool {
 // Wrapping it in another closure would allocate a second Job box.
 struct PooledJob(Box<dyn FnOnce() + Send + 'static>);
 impl rusty_pool::Task<()> for PooledJob {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PooledJob as rusty_pool :: Task < () >>")
-    )]
     fn run(self) {
         (self.0)();
     }
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PooledJob as rusty_pool :: Task < () >>")
-    )]
     fn into_fn(self) -> Option<Box<dyn FnOnce() + Send + 'static>> {
         Some(self.0)
     }
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<PooledJob as rusty_pool :: Task < () >>")
-    )]
     fn is_fn(&self) -> bool {
         true
     }
 }
 
 impl BlockingThreadPool for DefaultBlockingThreadPool {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<DefaultBlockingThreadPool as BlockingThreadPool>")
-    )]
     #[inline]
     fn spawn(&self, task: Box<dyn FnOnce() + Send + 'static>) {
         self.inner.execute(PooledJob(task));
@@ -84,10 +60,6 @@ impl BlockingThreadPool for DefaultBlockingThreadPool {
 }
 
 impl Default for DefaultBlockingThreadPool {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<DefaultBlockingThreadPool as Default>")
-    )]
     fn default() -> Self {
         Self::new()
     }

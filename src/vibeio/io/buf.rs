@@ -86,19 +86,16 @@ pub unsafe trait IoBufMut: IoBuf {
 unsafe impl IoBuf for Vec<u8> {
     const STABLE_ON_MOVE: bool = true;
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Vec as IoBuf>"))]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.as_ptr()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Vec as IoBuf>"))]
     #[inline]
     fn buf_len(&self) -> usize {
         self.len()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Vec as IoBuf>"))]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.capacity()
@@ -108,13 +105,11 @@ unsafe impl IoBuf for Vec<u8> {
 // SAFETY: &mut Vec grants exclusive access to its allocation, including spare
 // capacity. set_buf_init exposes only the prefix initialized by its caller.
 unsafe impl IoBufMut for Vec<u8> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Vec as IoBufMut>"))]
     #[inline]
     fn as_buf_mut_ptr(&mut self) -> *mut u8 {
         self.as_mut_ptr()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Vec as IoBufMut>"))]
     #[inline]
     unsafe fn set_buf_init(&mut self, len: usize) {
         // SAFETY: the IoBufMut caller guarantees initialization and capacity.
@@ -127,19 +122,16 @@ unsafe impl IoBufMut for Vec<u8> {
 unsafe impl IoBuf for String {
     const STABLE_ON_MOVE: bool = true;
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<String as IoBuf>"))]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.as_ptr()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<String as IoBuf>"))]
     #[inline]
     fn buf_len(&self) -> usize {
         self.len()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<String as IoBuf>"))]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.capacity()
@@ -150,28 +142,16 @@ unsafe impl IoBuf for String {
 unsafe impl IoBuf for &'static [u8] {
     const STABLE_ON_MOVE: bool = true;
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& 'static [u8] as IoBuf>")
-    )]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.as_ptr()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& 'static [u8] as IoBuf>")
-    )]
     #[inline]
     fn buf_len(&self) -> usize {
         self.len()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& 'static [u8] as IoBuf>")
-    )]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.len()
@@ -182,28 +162,16 @@ unsafe impl IoBuf for &'static [u8] {
 unsafe impl IoBuf for &'static str {
     const STABLE_ON_MOVE: bool = true;
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& 'static str as IoBuf>")
-    )]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.as_bytes().as_ptr()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& 'static str as IoBuf>")
-    )]
     #[inline]
     fn buf_len(&self) -> usize {
         self.len()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& 'static str as IoBuf>")
-    )]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.len()
@@ -213,28 +181,16 @@ unsafe impl IoBuf for &'static str {
 // SAFETY: all N bytes are initialized. The operation keeps the array stationary
 // while using its pointer (completion operations box their buffer storage).
 unsafe impl<const N: usize> IoBuf for [u8; N] {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<[u8 ; N] as IoBuf>")
-    )]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.as_ptr()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<[u8 ; N] as IoBuf>")
-    )]
     #[inline]
     fn buf_len(&self) -> usize {
         N
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<[u8 ; N] as IoBuf>")
-    )]
     #[inline]
     fn buf_capacity(&self) -> usize {
         N
@@ -244,19 +200,11 @@ unsafe impl<const N: usize> IoBuf for [u8; N] {
 // SAFETY: the exclusive array borrow covers all N writable initialized bytes.
 // Partial writes do not make any of the remaining array elements uninitialized.
 unsafe impl<const N: usize> IoBufMut for [u8; N] {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<[u8 ; N] as IoBufMut>")
-    )]
     #[inline]
     fn as_buf_mut_ptr(&mut self) -> *mut u8 {
         self.as_mut_ptr()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<[u8 ; N] as IoBufMut>")
-    )]
     unsafe fn set_buf_init(&mut self, _len: usize) {}
 }
 
@@ -264,19 +212,16 @@ unsafe impl<const N: usize> IoBufMut for [u8; N] {
 unsafe impl IoBuf for Box<[u8]> {
     const STABLE_ON_MOVE: bool = true;
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Box as IoBuf>"))]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.as_ptr()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Box as IoBuf>"))]
     #[inline]
     fn buf_len(&self) -> usize {
         self.len()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Box as IoBuf>"))]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.len()
@@ -286,13 +231,11 @@ unsafe impl IoBuf for Box<[u8]> {
 // SAFETY: the box exclusively owns its initialized slice; partial writes leave
 // the other bytes valid and do not change the allocation size.
 unsafe impl IoBufMut for Box<[u8]> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Box as IoBufMut>"))]
     #[inline]
     fn as_buf_mut_ptr(&mut self) -> *mut u8 {
         self.as_mut_ptr()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<Box as IoBufMut>"))]
     unsafe fn set_buf_init(&mut self, _len: usize) {}
 }
 
@@ -304,14 +247,12 @@ pub(crate) struct IoBufWithCursor<I: IoBuf> {
 
 impl<I: IoBuf> IoBufWithCursor<I> {
     /// Create a new `IoBufWithCursor` with the given buffer.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "IoBufWithCursor"))]
     #[inline]
     pub(crate) fn new(buf: I) -> Self {
         IoBufWithCursor { buf, cursor: 0 }
     }
 
     /// Advance the cursor by `n` bytes.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "IoBufWithCursor"))]
     #[inline]
     pub(crate) fn advance(&mut self, n: usize) {
         assert!(
@@ -322,7 +263,6 @@ impl<I: IoBuf> IoBufWithCursor<I> {
     }
 
     /// Consume the wrapper and return the inner buffer.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "IoBufWithCursor"))]
     #[inline]
     pub(crate) fn into_inner(self) -> I {
         self.buf
@@ -334,10 +274,6 @@ impl<I: IoBuf> IoBufWithCursor<I> {
 unsafe impl<I: IoBuf> IoBuf for IoBufWithCursor<I> {
     const STABLE_ON_MOVE: bool = I::STABLE_ON_MOVE;
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufWithCursor as IoBuf>")
-    )]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         // SAFETY: cursor is at most the initialized length, hence in bounds or
@@ -345,19 +281,11 @@ unsafe impl<I: IoBuf> IoBuf for IoBufWithCursor<I> {
         unsafe { self.buf.as_buf_ptr().add(self.cursor) }
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufWithCursor as IoBuf>")
-    )]
     #[inline]
     fn buf_len(&self) -> usize {
         self.buf.buf_len() - self.cursor
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufWithCursor as IoBuf>")
-    )]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.buf.buf_capacity() - self.cursor
@@ -367,20 +295,12 @@ unsafe impl<I: IoBuf> IoBuf for IoBufWithCursor<I> {
 // SAFETY: the suffix is exclusively borrowed from the underlying IoBufMut;
 // its writable capacity is reduced by the checked cursor offset.
 unsafe impl<I: IoBufMut> IoBufMut for IoBufWithCursor<I> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufWithCursor as IoBufMut>")
-    )]
     #[inline]
     fn as_buf_mut_ptr(&mut self) -> *mut u8 {
         // SAFETY: cursor never exceeds the underlying initialized length.
         unsafe { self.buf.as_buf_mut_ptr().add(self.cursor) }
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufWithCursor as IoBufMut>")
-    )]
     unsafe fn set_buf_init(&mut self, len: usize) {
         // SAFETY: caller initialized len suffix bytes within suffix capacity;
         // the prefix before cursor was already initialized.
@@ -404,10 +324,6 @@ impl IoBufTemporaryPoll {
     /// Read operations additionally require exclusive writable access. The
     /// wrapper must not escape the backing borrow, be sent to another thread,
     /// or be submitted to an operation that retains the pointer after polling.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "IoBufTemporaryPoll")
-    )]
     #[inline]
     pub(crate) unsafe fn new(ptr: *mut u8, len: usize) -> Self {
         Self {
@@ -423,10 +339,6 @@ impl IoBufTemporaryPoll {
     ///
     /// `ptr` must be non-null, aligned, and exclusively writable for `capacity`
     /// bytes. The same lifetime and poll-only restrictions as `new` apply.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "IoBufTemporaryPoll")
-    )]
     #[inline]
     pub(crate) unsafe fn new_uninit(ptr: *mut u8, capacity: usize) -> Self {
         Self {
@@ -440,28 +352,16 @@ impl IoBufTemporaryPoll {
 // SAFETY: constructors distinguish initialized length from writable capacity;
 // their caller keeps the allocation stable for the entire synchronous poll.
 unsafe impl IoBuf for IoBufTemporaryPoll {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufTemporaryPoll as IoBuf>")
-    )]
     #[inline]
     fn as_buf_ptr(&self) -> *const u8 {
         self.ptr as *const u8
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufTemporaryPoll as IoBuf>")
-    )]
     #[inline]
     fn buf_len(&self) -> usize {
         self.len
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufTemporaryPoll as IoBuf>")
-    )]
     #[inline]
     fn buf_capacity(&self) -> usize {
         self.capacity
@@ -472,19 +372,11 @@ unsafe impl IoBuf for IoBufTemporaryPoll {
 // contract. Only the initialized prefix supplied by a successful read is
 // exposed.
 unsafe impl IoBufMut for IoBufTemporaryPoll {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufTemporaryPoll as IoBufMut>")
-    )]
     #[inline]
     fn as_buf_mut_ptr(&mut self) -> *mut u8 {
         self.ptr
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<IoBufTemporaryPoll as IoBufMut>")
-    )]
     #[inline]
     unsafe fn set_buf_init(&mut self, len: usize) {
         self.len = len;
@@ -524,7 +416,6 @@ pub unsafe trait IoVectoredBuf: 'static {
     /// also use this check, and an implementation may expose zero readable
     /// bytes while its writable descriptors provide spare capacity. Collections
     /// containing empty segments are therefore not necessarily empty here.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "IoVectoredBuf"))]
     #[inline]
     fn is_empty(&self) -> bool {
         self.as_iovecs().is_empty()
@@ -554,10 +445,6 @@ pub unsafe trait IoVectoredBufMut: IoVectoredBuf {
 // the vector. Unlike a collection of libc::iovec, it owns the pointed-to
 // storage.
 unsafe impl IoVectoredBuf for Vec<Box<[u8]>> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<Vec as IoVectoredBuf>")
-    )]
     #[inline]
     fn as_iovecs(&self) -> Box<[IoVec]> {
         self.iter()
@@ -568,10 +455,6 @@ unsafe impl IoVectoredBuf for Vec<Box<[u8]>> {
             .collect()
     }
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<Vec as IoVectoredBuf>")
-    )]
     #[inline]
     fn is_empty(&self) -> bool {
         self.is_empty()
@@ -581,10 +464,6 @@ unsafe impl IoVectoredBuf for Vec<Box<[u8]>> {
 // SAFETY: distinct owned boxes cannot overlap; &mut self grants exclusive
 // access to every initialized buffer for the duration of the operation.
 unsafe impl IoVectoredBufMut for Vec<Box<[u8]>> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<Vec as IoVectoredBufMut>")
-    )]
     #[inline]
     fn as_iovecs_mut(&mut self) -> Box<[IoVec]> {
         self.iter_mut()
@@ -596,7 +475,6 @@ unsafe impl IoVectoredBufMut for Vec<Box<[u8]>> {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(any(test, feature = "fs", feature = "process", feature = "stdio"))]
 #[inline]
 pub(crate) fn iobuf_to_slice(buf: &impl IoBuf) -> &[u8] {
@@ -605,7 +483,6 @@ pub(crate) fn iobuf_to_slice(buf: &impl IoBuf) -> &[u8] {
     unsafe { std::slice::from_raw_parts(buf.as_buf_ptr(), buf.buf_len()) }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(any(test, feature = "fs", feature = "process", feature = "stdio"))]
 #[inline]
 pub(crate) fn read_into_buf(

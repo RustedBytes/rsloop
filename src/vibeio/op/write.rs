@@ -27,7 +27,6 @@ use crate::vibeio::{
     },
 };
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(windows)]
 #[inline]
 fn socket_write(socket: SOCKET, buf: &impl IoBuf) -> io::Result<usize> {
@@ -78,7 +77,6 @@ pub struct WriteOp<'a, B: IoBuf> {
 }
 
 impl<'a, B: IoBuf> WriteOp<'a, B> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WriteOp"))]
     #[inline]
     pub fn new(handle: &'a InnerRawHandle, buf: B) -> Self {
         Self {
@@ -88,7 +86,6 @@ impl<'a, B: IoBuf> WriteOp<'a, B> {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WriteOp"))]
     #[inline]
     pub fn take_bufs(mut self) -> B {
         assert!(
@@ -102,7 +99,6 @@ impl<'a, B: IoBuf> WriteOp<'a, B> {
 impl<B: IoBuf> Op for WriteOp<'_, B> {
     type Output = usize;
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<WriteOp as Op>"))]
     #[cfg(any(unix, windows))]
     #[inline]
     fn poll_poll(
@@ -143,7 +139,6 @@ impl<B: IoBuf> Op for WriteOp<'_, B> {
         poll_result_or_wait(result, self.handle, cx, driver, Interest::WRITABLE)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<WriteOp as Op>"))]
     #[cfg(any(unix, windows))]
     #[inline]
     fn poll_completion(
@@ -181,7 +176,6 @@ impl<B: IoBuf> Op for WriteOp<'_, B> {
         Poll::Ready(Ok(result as usize))
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<WriteOp as Op>"))]
     #[cfg(windows)]
     #[inline]
     fn submit_windows(&mut self, overlapped: *mut OVERLAPPED) -> Result<(), io::Error> {
@@ -267,7 +261,6 @@ impl<B: IoBuf> Op for WriteOp<'_, B> {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<WriteOp as Op>"))]
     #[cfg(target_os = "linux")]
     #[inline]
     fn build_completion_entry(
@@ -291,7 +284,6 @@ impl<B: IoBuf> Op for WriteOp<'_, B> {
 }
 
 impl<B: IoBuf> Drop for WriteOp<'_, B> {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "<WriteOp as Drop>"))]
     #[inline]
     fn drop(&mut self) {
         if let Some(token) = self.completion_token.take() {

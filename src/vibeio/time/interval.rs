@@ -4,7 +4,6 @@ use std::time::{Duration, Instant};
 
 use super::sleep::Sleep;
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn duration_remainder(duration: Duration, divisor: Duration) -> Duration {
     let remainder = duration.as_nanos() % divisor.as_nanos();
@@ -41,7 +40,6 @@ pub struct Interval {
 }
 
 impl Interval {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Interval"))]
     #[inline]
     pub fn new(period: Duration) -> Self {
         Self {
@@ -52,7 +50,6 @@ impl Interval {
     }
 
     /// Configure how missed ticks are handled.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Interval"))]
     #[inline]
     pub fn set_missed_tick_behavior(&mut self, behavior: MissedTickBehavior) {
         self.missed_tick_behavior = behavior;
@@ -61,7 +58,6 @@ impl Interval {
     /// Reset the interval schedule so the next tick is computed relative to
     /// the time when `tick()` is next called (useful when you want to restart
     /// the cadence).
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Interval"))]
     #[inline]
     pub fn reset(&mut self) {
         self.next_deadline = None;
@@ -73,20 +69,12 @@ impl Interval {
     /// - For `MissedTickBehavior::CatchUp` this may be `> 1` if several periods
     ///   were missed.
     /// A zero period yields once and returns one tick in either mode.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "Interval", future = true)
-    )]
     pub async fn tick(&mut self) -> u64 {
         self.tick_at(Instant::now()).await
     }
 
     // Keep the scheduling clock explicit so catch-up boundaries can be tested
     // without scheduler latency changing the expected number of missed ticks.
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "Interval", future = true)
-    )]
     async fn tick_at(&mut self, now: Instant) -> u64 {
         let (ticks, next_deadline) = match plan_tick(
             self.period,
@@ -124,7 +112,6 @@ enum TickPlan {
     YieldAndReset,
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn plan_tick(
     period: Duration,

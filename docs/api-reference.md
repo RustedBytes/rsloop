@@ -72,7 +72,6 @@ see [Free-Threaded CPython](free-threading.md) before using multiple loops.
 | `target_os`, `target_arch`, `minimum_os` | Compile-time platform and declared runtime minimum. |
 | `free_threaded` | Whether the extension was built for a free-threaded interpreter; does not report the current process GIL state. |
 | `reactor`, `runtime_profile`, `tls_backend` | Target reactor label, `rsloop` runtime profile, and `rustls`. Individual operations may use helper threads. |
-| `hotpath_profile`, `hotpath_alloc_profile` | Whether the corresponding Cargo profiling features were compiled in. |
 
 ```python
 import rsloop

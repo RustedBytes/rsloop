@@ -55,7 +55,6 @@ use crate::vibeio::op::UnlinkOp;
 /// A caller-selected runtime pool takes precedence. The shared smol pool
 /// keeps the async filesystem API non-blocking when that optional integration
 /// is disabled or when the future is polled by another executor.
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 async fn run_blocking_fs<T, F>(operation: F) -> std::io::Result<T>
 where
     T: Send + 'static,
@@ -86,7 +85,6 @@ where
 /// - `path` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(windows)]
 pub fn windows_symlink_dir(path: String, target: String) -> std::io::Result<()> {
     std::os::windows::fs::symlink_dir(target, path)
@@ -108,7 +106,6 @@ pub fn windows_symlink_dir(path: String, target: String) -> std::io::Result<()> 
 /// - `path` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[cfg(windows)]
 pub fn windows_symlink_file(path: String, target: String) -> std::io::Result<()> {
     std::os::windows::fs::symlink_file(target, path)
@@ -129,7 +126,6 @@ pub fn windows_symlink_file(path: String, target: String) -> std::io::Result<()>
 /// - `path` does not exist
 /// - A component in the path is not a directory
 /// - The process lacks permissions to access components of the path
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn canonicalize<P: AsRef<std::path::Path>>(path: P) -> std::io::Result<PathBuf> {
     let path = path.as_ref().to_path_buf();
     run_blocking_fs(move || path.canonicalize()).await
@@ -149,7 +145,6 @@ pub async fn canonicalize<P: AsRef<std::path::Path>>(path: P) -> std::io::Result
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions to read the file
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn read(path: impl AsRef<std::path::Path>) -> std::io::Result<Vec<u8>> {
     let mut file: File = OpenOptions::new().read(true).open(path).await?;
     let mut bytes = Vec::new();
@@ -185,7 +180,6 @@ pub async fn read(path: impl AsRef<std::path::Path>) -> std::io::Result<Vec<u8>>
 /// This function will return an error in the following situations:
 /// - [`read`] fails
 /// - The file contents are not valid UTF-8
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn read_to_string(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
     let bytes = read(path).await?;
     String::from_utf8(bytes)
@@ -199,55 +193,31 @@ pub trait IntoFileBytes {
     fn into_file_bytes(self) -> Vec<u8>;
 }
 impl IntoFileBytes for Vec<u8> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<Vec as IntoFileBytes>")
-    )]
     fn into_file_bytes(self) -> Vec<u8> {
         self
     }
 }
 impl IntoFileBytes for String {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<String as IntoFileBytes>")
-    )]
     fn into_file_bytes(self) -> Vec<u8> {
         self.into_bytes()
     }
 }
 impl IntoFileBytes for Box<[u8]> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<Box as IntoFileBytes>")
-    )]
     fn into_file_bytes(self) -> Vec<u8> {
         self.into_vec()
     }
 }
 impl<T: AsRef<[u8]> + ?Sized> IntoFileBytes for &T {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<& T as IntoFileBytes>")
-    )]
     fn into_file_bytes(self) -> Vec<u8> {
         self.as_ref().to_vec()
     }
 }
 impl<const N: usize> IntoFileBytes for [u8; N] {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<[u8 ; N] as IntoFileBytes>")
-    )]
     fn into_file_bytes(self) -> Vec<u8> {
         Vec::from(self)
     }
 }
 impl<'a> IntoFileBytes for std::borrow::Cow<'a, [u8]> {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<Cow as IntoFileBytes>")
-    )]
     fn into_file_bytes(self) -> Vec<u8> {
         self.into_owned()
     }
@@ -270,7 +240,6 @@ impl<'a> IntoFileBytes for std::borrow::Cow<'a, [u8]> {
 ///
 /// Owned vectors, strings and boxed slices move their allocation into the
 /// operation. Borrowed inputs copy once to remain valid after cancellation.
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn write(
     path: impl AsRef<std::path::Path>,
     contents: impl IntoFileBytes,
@@ -306,7 +275,6 @@ pub async fn write(
 /// - `dst` already exists
 /// - The source and destination are on different filesystems
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn hard_link(
     src: impl AsRef<std::path::Path>,
@@ -356,7 +324,6 @@ pub async fn hard_link(
 /// - `dst` already exists
 /// - The source and destination are on different filesystems
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(target_os = "linux"))]
 pub async fn hard_link(
     src: impl AsRef<std::path::Path>,
@@ -387,7 +354,6 @@ pub async fn hard_link(
 /// - `dst` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(windows)]
 pub async fn symlink_dir(
     src: impl AsRef<std::path::Path>,
@@ -416,7 +382,6 @@ pub async fn symlink_dir(
 /// - `dst` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn symlink_dir(
     src: impl AsRef<std::path::Path>,
@@ -466,7 +431,6 @@ pub async fn symlink_dir(
 /// - `dst` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(any(windows, target_os = "linux")))]
 pub async fn symlink_dir(
     src: impl AsRef<std::path::Path>,
@@ -497,7 +461,6 @@ pub async fn symlink_dir(
 /// - `dst` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(windows)]
 pub async fn symlink_file(
     src: impl AsRef<std::path::Path>,
@@ -526,7 +489,6 @@ pub async fn symlink_file(
 /// - `dst` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn symlink_file(
     src: impl AsRef<std::path::Path>,
@@ -576,7 +538,6 @@ pub async fn symlink_file(
 /// - `dst` already exists
 /// - The process lacks permissions to create the symlink
 /// - The platform does not support symbolic links
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(any(windows, target_os = "linux")))]
 pub async fn symlink_file(
     src: impl AsRef<std::path::Path>,
@@ -602,7 +563,6 @@ pub async fn symlink_file(
 /// # Errors
 ///
 /// See [`symlink_file`] for error conditions.
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn symlink(
     src: impl AsRef<std::path::Path>,
     dst: impl AsRef<std::path::Path>,
@@ -627,7 +587,6 @@ pub async fn symlink(
 /// - `to` already exists and is not overwritable
 /// - The source and destination are on different filesystems
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn rename(
     from: impl AsRef<std::path::Path>,
@@ -676,7 +635,6 @@ pub async fn rename(
 /// - `to` already exists and is not overwritable
 /// - The source and destination are on different filesystems
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(target_os = "linux"))]
 pub async fn rename(
     from: impl AsRef<std::path::Path>,
@@ -704,7 +662,6 @@ pub async fn rename(
 /// - `path` is not a directory
 /// - The directory is not empty
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn remove_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref();
@@ -742,7 +699,6 @@ pub async fn remove_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()
 /// - `path` is not a directory
 /// - The directory is not empty
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(target_os = "linux"))]
 pub async fn remove_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref().to_owned();
@@ -764,7 +720,6 @@ pub async fn remove_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn remove_file(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref();
@@ -800,7 +755,6 @@ pub async fn remove_file(path: impl AsRef<std::path::Path>) -> std::io::Result<(
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(target_os = "linux"))]
 pub async fn remove_file(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref().to_owned();
@@ -824,7 +778,6 @@ pub async fn remove_file(path: impl AsRef<std::path::Path>) -> std::io::Result<(
 /// - A component in the path is not a directory
 /// - The process lacks permissions
 /// - The directory already exists
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(target_os = "linux")]
 pub async fn create_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref();
@@ -863,7 +816,6 @@ pub async fn create_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()
 /// - A component in the path is not a directory
 /// - The process lacks permissions
 /// - The directory already exists
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(target_os = "linux"))]
 pub async fn create_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref().to_owned();
@@ -886,7 +838,6 @@ pub async fn create_dir(path: impl AsRef<std::path::Path>) -> std::io::Result<()
 /// - A component in the path cannot be created
 /// - A component in the path is not a directory
 /// - The process lacks permissions
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn create_dir_all(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     let path = path.as_ref();
     let mut stack = Vec::new();
@@ -953,7 +904,6 @@ pub async fn create_dir_all(path: impl AsRef<std::path::Path>) -> std::io::Resul
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions to access the path
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(all(target_os = "linux", any(target_env = "gnu", musl_v1_2_3)))]
 pub async fn metadata(path: impl AsRef<std::path::Path>) -> std::io::Result<Metadata> {
     let path = path.as_ref();
@@ -998,7 +948,6 @@ pub async fn metadata(path: impl AsRef<std::path::Path>) -> std::io::Result<Meta
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions to access the path
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(all(target_os = "linux", any(target_env = "gnu", musl_v1_2_3))))]
 pub async fn metadata(path: impl AsRef<std::path::Path>) -> std::io::Result<Metadata> {
     let path = path.as_ref().to_owned();
@@ -1024,7 +973,6 @@ pub async fn metadata(path: impl AsRef<std::path::Path>) -> std::io::Result<Meta
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions to access the path
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(all(target_os = "linux", any(target_env = "gnu", musl_v1_2_3)))]
 pub async fn symlink_metadata(path: impl AsRef<std::path::Path>) -> std::io::Result<Metadata> {
     let path = path.as_ref();
@@ -1070,7 +1018,6 @@ pub async fn symlink_metadata(path: impl AsRef<std::path::Path>) -> std::io::Res
 /// This function will return an error in the following situations:
 /// - `path` does not exist
 /// - The process lacks permissions to access the path
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 #[cfg(not(all(target_os = "linux", any(target_env = "gnu", musl_v1_2_3))))]
 pub async fn symlink_metadata(path: impl AsRef<std::path::Path>) -> std::io::Result<Metadata> {
     let path = path.as_ref().to_owned();

@@ -13,7 +13,6 @@ use std::{
 
 /// Run blocking work on the shared pool. Panic isolation retains the previous
 /// dropped-worker error contract without spawning a thread for every call.
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub async fn run<T, F>(_name: impl Into<String>, task: F) -> Result<T, String>
 where
     F: FnOnce() -> T + Send + 'static,
@@ -54,14 +53,12 @@ static BOUNDED: LazyLock<Bounded> = LazyLock::new(|| Bounded {
 
 #[cfg(unix)]
 impl Bounded {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Bounded"))]
     fn lock(&self) -> MutexGuard<'_, BoundedState> {
         // Jobs run outside the lock, so a poisoned lock still has a consistent
         // state.
         self.state.lock().unwrap_or_else(|error| error.into_inner())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Bounded"))]
     fn submit(&'static self, job: Job) {
         let mut state = self.lock();
         if state.running >= self.limit {
@@ -74,7 +71,6 @@ impl Bounded {
     }
 
     /// Runs `job`, then every job that waits for a slot when it finishes.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "Bounded"))]
     fn run_slot(&self, mut job: Job) {
         loop {
             // The panic hook has reported a panic; the slot still passes on.
@@ -96,7 +92,6 @@ impl Bounded {
 /// quota. Lookups mostly wait on the network, so a container's `--cpus`
 /// should not shrink how many run at once.
 #[cfg(unix)]
-#[cfg_attr(feature = "profile", hotpath::measure)]
 fn usable_cpus() -> usize {
     #[cfg(target_os = "linux")]
     {
@@ -119,7 +114,6 @@ fn usable_cpus() -> usize {
 /// at most `min(32, CPUs + 4)` of these running at once: beyond that, the
 /// closure waits in submission order for one of them to finish.
 #[cfg(unix)]
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn spawn_bounded(task: impl FnOnce() + Send + 'static) {
     BOUNDED.submit(Box::new(task));
 }

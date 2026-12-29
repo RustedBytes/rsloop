@@ -18,12 +18,10 @@ struct QueueState {
 }
 
 impl QueueState {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "QueueState"))]
     fn new() -> Self {
         Self::with_capacity(INITIAL_WRITER_QUEUE_CAPACITY)
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "QueueState"))]
     fn with_capacity(capacity: usize) -> Self {
         Self {
             commands: VecDeque::with_capacity(capacity),
@@ -32,7 +30,6 @@ impl QueueState {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "QueueState"))]
     fn enqueue(&mut self, command: WriterCommand) -> Result<(), WriterCommand> {
         if !self.receiver_alive {
             return Err(command);
@@ -49,7 +46,6 @@ impl QueueState {
 
     /// Drain queued commands before reporting sender disconnection. Both
     /// receive paths use this transition; locking and waiting stay outside it.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "QueueState"))]
     fn try_dequeue(&mut self) -> Result<WriterCommand, TryRecvError> {
         if let Some(command) = self.commands.pop_front() {
             Ok(command)
@@ -79,7 +75,6 @@ pub(super) enum TryRecvError {
     Disconnected,
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub(super) fn channel() -> (WriterSender, WriterReceiver) {
     let shared = Arc::new(SharedQueue {
         state: Mutex::new(QueueState::new()),
@@ -97,7 +92,6 @@ impl WriterSender {
     /// Publish an entire large write before a worker or control command can
     /// observe it. The caller has already accounted for all of these bytes.
     #[cfg(any(unix, test))]
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WriterSender"))]
     pub(super) fn send_batch(
         &self,
         buffers: impl IntoIterator<Item = OwnedWriteBuffer>,
@@ -116,7 +110,6 @@ impl WriterSender {
         Ok(())
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WriterSender"))]
     pub(super) fn send(&self, command: WriterCommand) -> Result<(), WriterCommand> {
         let mut state = self.shared.state.lock().expect("poisoned writer queue");
         state.enqueue(command)?;
@@ -127,10 +120,6 @@ impl WriterSender {
 }
 
 impl Drop for WriterSender {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<WriterSender as Drop>")
-    )]
     fn drop(&mut self) {
         // Serialize disconnection with recv's predicate check and Condvar wait
         // to prevent a lost shutdown notification. No I/O or wait is performed
@@ -146,7 +135,6 @@ impl Drop for WriterSender {
 }
 
 impl WriterReceiver {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WriterReceiver"))]
     pub(super) fn recv(&self) -> Result<WriterCommand, ()> {
         let mut state = self.shared.state.lock().expect("poisoned writer queue");
         loop {
@@ -163,7 +151,6 @@ impl WriterReceiver {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WriterReceiver"))]
     pub(super) fn try_recv(&self) -> Result<WriterCommand, TryRecvError> {
         self.shared
             .state
@@ -174,10 +161,6 @@ impl WriterReceiver {
 }
 
 impl Drop for WriterReceiver {
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<WriterReceiver as Drop>")
-    )]
     fn drop(&mut self) {
         // Serialize disconnection with enqueue so later sends are rejected.
         // This guard only updates queue metadata; it does not wait for the
@@ -237,7 +220,6 @@ mod tests {
         worker.join().unwrap();
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure)]
     fn warmed_batch_allocation_probe(
         sender: &WriterSender,
         receiver: &WriterReceiver,
@@ -253,7 +235,6 @@ mod tests {
     }
 
     #[cfg(unix)]
-    #[cfg_attr(feature = "profile", hotpath::measure)]
     fn warmed_transport_batch_allocation_probe(
         core: &Arc<super::super::StreamTransportCore>,
         receiver: &WriterReceiver,
@@ -272,14 +253,6 @@ mod tests {
 
     #[test]
     fn warmed_python_batches_reuse_queue_storage() {
-        #[cfg(feature = "hotpath-alloc-profile")]
-        let _profile = std::env::var("RSLOOP_ALLOCATION_REPORT").ok().map(|path| {
-            hotpath::HotpathGuardBuilder::new("write-batch-allocation-budget")
-                .format(hotpath::Format::Json)
-                .functions_limit(0)
-                .output_path(path)
-                .build()
-        });
         crate::initialize_python_for_tests();
         pyo3::Python::attach(|py| {
             let (sender, receiver) = channel();

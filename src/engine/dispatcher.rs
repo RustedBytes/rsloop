@@ -35,7 +35,6 @@ use crate::fd_ops;
 
 /// One readiness wait on the native reactor. A duplicate protects cancellation
 /// from descriptor reuse while user code closes or replaces its registration.
-#[cfg_attr(feature = "profile", hotpath::measure(future = true))]
 pub(super) async fn wait_fd_ready(fd: fd_ops::RawFd, writable: bool) -> std::io::Result<()> {
     let (read, write) = fd_ops::poll_fd(fd, !writable, writable, 0)?;
     if if writable { write } else { read } {
@@ -165,7 +164,6 @@ enum WatchTask {
 }
 
 impl WatchTask {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WatchTask"))]
     fn spawn_thread(name: String, task: impl FnOnce(Arc<AtomicBool>) + Send + 'static) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&stop);
@@ -176,7 +174,6 @@ impl WatchTask {
         Self::Thread { stop, join }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WatchTask"))]
     fn abort(self) {
         match self {
             Self::Thread { stop, join } => {
@@ -187,7 +184,6 @@ impl WatchTask {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "WatchTask"))]
     fn cancel(self) {
         match self {
             Self::Thread { stop, .. } => {
@@ -198,19 +194,16 @@ impl WatchTask {
     }
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn abort_watch_task(task: WatchTask) {
     task.abort();
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 #[inline]
 fn cancel_watch_task(task: WatchTask) {
     task.cancel();
 }
 
-#[cfg_attr(feature = "profile", hotpath::measure)]
 pub fn run_runtime_thread(core: Arc<LoopCore>, command_rx: Receiver<LoopCommand>) {
     let runtime = crate::vibeio::RuntimeBuilder::new()
         .rsloop_profile()
@@ -239,10 +232,6 @@ pub fn run_runtime_thread(core: Arc<LoopCore>, command_rx: Receiver<LoopCommand>
 impl Future for RuntimeDispatcher {
     type Output = ();
 
-    #[cfg_attr(
-        feature = "profile",
-        hotpath::measure(impl_type = "<RuntimeDispatcher as Future>")
-    )]
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         // Register before inspecting the command channel so a concurrent send
         // either wakes this poll or remains visible when the channel is
@@ -272,13 +261,11 @@ impl Future for RuntimeDispatcher {
 }
 
 impl RuntimeDispatcher {
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     #[inline]
     fn has_ready(&self) -> bool {
         !self.ready_batch.is_empty()
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     fn drain_commands(&mut self) -> bool {
         loop {
             match self.command_rx.try_recv() {
@@ -293,7 +280,6 @@ impl RuntimeDispatcher {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     fn handle_command(&mut self, command: LoopCommand) -> bool {
         match command {
             LoopCommand::ScheduleReady(callback) => {
@@ -557,7 +543,6 @@ impl RuntimeDispatcher {
         false
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     fn dispatch_ready_batch(&mut self) {
         // Commands received mid-run are merged behind every loop-thread
         // enqueue so far; their producers called in before forwarding, so this
@@ -567,7 +552,6 @@ impl RuntimeDispatcher {
 
     /// Moves received commands into the active run, scheduled after
     /// `local_mark` loop-thread enqueues.
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     fn forward_ready_batch(&mut self, local_mark: u64) {
         let Some(active_run) = self.active_run.as_ref() else {
             return;
@@ -590,7 +574,6 @@ impl RuntimeDispatcher {
         self.core.signal_ready();
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     fn finish_run(&mut self) {
         let Some(active_run) = self.active_run.take() else {
             return;
@@ -612,7 +595,6 @@ impl RuntimeDispatcher {
         }
     }
 
-    #[cfg_attr(feature = "profile", hotpath::measure(impl_type = "RuntimeDispatcher"))]
     fn cleanup_watchers(&mut self) {
         #[cfg(unix)]
         for (_, watcher) in self.signal_tasks.drain() {
