@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Keep build-machine paths (home directories, registry checkouts) out of
+# shipped wheels. Set here rather than in Cargo.toml: trim-paths is stable only
+# from Rust 1.101, and older Cargo (Kani's and Miri's pinned nightlies) rejects
+# the whole manifest when it sees the key.
+export CARGO_PROFILE_RELEASE_TRIM_PATHS="${CARGO_PROFILE_RELEASE_TRIM_PATHS:-object}"
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${ROOT_DIR}/scripts/python-versions.sh"
 
