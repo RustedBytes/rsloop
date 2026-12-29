@@ -2272,7 +2272,7 @@ mod wake_tests {
     fn wait_for_wake_observes_a_signal_that_arrived_before_polling() {
         let wake = Arc::new(LoopWake::new());
         wake.signal();
-        let mut wait = Box::pin(WaitForWake::new(&wake));
+        let mut wait = std::pin::pin!(WaitForWake::new(&wake));
         let task_waker = noop_waker();
         let mut context = Context::from_waker(&task_waker);
 

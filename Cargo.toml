@@ -101,4 +101,7 @@ opt-level = 3
 lto = "fat"
 incremental = false
 codegen-units = 1
+# Keep build-machine paths (home directories, registry checkouts) out of
+# shipped wheels. Stable since Rust 1.101.
+trim-paths = "object"
 # strip = true

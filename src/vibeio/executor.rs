@@ -1452,7 +1452,7 @@ mod tests {
         }
         let dropped = Arc::new(AtomicBool::new(false));
         let captured = Captured(dropped.clone());
-        let mut future = Box::pin(spawn_blocking(move || {
+        let mut future = std::pin::pin!(spawn_blocking(move || {
             let _captured = captured;
             panic!("closure must not run without a runtime");
         }));
